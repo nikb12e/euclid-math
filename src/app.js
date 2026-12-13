@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const { L, setLang, getLang, esc, fmt, rich, checkFactor, parse, isPrime, factStr, validIn, gcd, ri, plain, dec } = MX;
-  const VER = '1.2';
+  const VER = '1.3';
   const VERS = [
-    { v: '1.2', d: '13. 12. 2026', sl: ['Prva odprtokodna različica: devet poglavij, vadba v zanki s stopnjami 1 do 5, vadbeni test', 'Oblikovni jezik po Byrnovih Elementih, sistemska tipkovnica z vrstico simbolov', 'Angleščina in slovenščina', 'Tutor z lastnim ključem API (OpenRouter, Anthropic ali OpenAI)', 'Reševanje po korakih'], en: ['First open source release: nine chapters, practice loop with levels 1 to 5, practice test', "Design language after Byrne's Euclid, the phone's own keyboard with a symbol bar", 'English and Slovenian', 'AI tutor with your own API key (OpenRouter, Anthropic or OpenAI)', 'Step-by-step solving'] },
+    { v: '1.2', d: '13. 12. 2026', sl: ['Prva odprtokodna različica: devet poglavij, vadba v zanki s stopnjami 1 do 5, vadbeni test', 'Oblikovni jezik po Byrnovih Elementih, sistemska tipkovnica z vrstico simbolov', 'Angleščina in slovenščina', 'Tutor z lastnim ključem API (OpenRouter, Anthropic ali OpenAI)', 'Reševanje po korakih', 'Zvezek za postopek, ki preverja vsako vrstico', 'Pripravljenost za test'], en: ['First open source release: nine chapters, practice loop with levels 1 to 5, practice test', "Design language after Byrne's Euclid, the phone's own keyboard with a symbol bar", 'English and Slovenian', 'AI tutor with your own API key (OpenRouter, Anthropic or OpenAI)', 'Step-by-step solving', 'Notebook for working that checks every line', 'Test readiness checklist'] },
   ];
   const OSS = !!window.EVKLID_OSS;
   const TEST_DAY = window.EVKLID_TEST_DAY || (OSS ? '' : '2026-12-14');
@@ -30,7 +30,7 @@
   applyLang(detectLang());
 
   /* ---------- icons and glyphs ---------- */
-  const I = {
+  const I = { pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
     next: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
     e12: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5c.5 5.6 4.9 10 10.5 10.5-5.6.5-10 4.9-10.5 10.5C11.5 16.9 7.1 12.5 1.5 12 7.1 11.5 11.5 7.1 12 1.5z"/></svg>',
@@ -151,6 +151,7 @@
     frame('<div class="brand">' + LOGO + '<span>' + L('Evklid', 'Euclid') + '</span></div>' + e12Btn() + who(),
       '<section class="intro">' + testBadge() + '<h2>' + L('Vadba za test iz matematike', 'Maths test practice') + '</h2><p>' + L('Devet poglavij, od razlike kvadratov do številskih sestavov. Pri vsakem najprej kratka razlaga, nato naloge, ki postajajo vse težje.', 'Nine chapters, from the difference of squares to number bases. Each starts with a short explanation, then tasks that get harder.') + '</p>' +
       '<button class="btn w big" id="cont"><span>' + contLabel + (ls.n ? '<small>' + lvTxt(ls.l) + '</small>' : '') + '</span>' + I.next + '</button></section>' +
+      readyHTML() +
       '<h3 class="grp">' + L('Razstavljanje', 'Factoring') + '</h3><div class="toc">' + CH().filter(c => c.g === 1).map(chRow).join('') + '</div>' +
       '<h3 class="grp">' + L('Števila', 'Numbers') + '</h3><div class="toc">' + CH().filter(c => c.g === 2).map(chRow).join('') + '</div>' +
       '<button class="testcard" id="testc"><span><b>' + L('Preizkusni test', 'Practice test') + '</b><span class="s">' + (OSS ? L('6 nalog kot na šolskem preverjanju, s točkami', '6 tasks like a school quiz, scored') : L('6 nalog kot na preverjanju 7. 12., nove številke, s točkami', '6 tasks like the 7 Dec quiz, new numbers, scored')) + (lastT ? ' · ' + L('zadnjič ', 'last time ') + lastT.pts + ' / ' + lastT.max : '') + '</span></span><span class="go">' + I.next + '</span></button>' +
@@ -159,6 +160,7 @@
     $$('.chr').forEach(b => { b.onclick = () => go(target(BY(b.dataset.ch))); });
     $('#cont').onclick = () => go(target(last));
     $('#testc').onclick = () => go('test');
+    $('#ready').onclick = readySheet;
     $('#vers').onclick = () => versions();
   }
 
@@ -199,7 +201,7 @@
     const due = PR.q.find(r => r.due <= PR.k);
     if (due) { PR.q = PR.q.filter(r => r !== due); for (let i = 0; i < 60; i++) { t = EV.make(PR.id, due.l); if (t.v === due.v) break; } t.retry = true; }
     else { let l = s.l; if (s.l === 5 && s.st >= 3 && Math.random() < 0.3) l = 4; const prev = PR.t ? (PR.t.q || PR.t.prompt) : ''; for (let i = 0; i < 8; i++) { t = EV.make(PR.id, l); if ((t.q || t.prompt) !== prev) break; } }
-    Object.assign(PR, { t, done: false, part: 0, hint: 0, pick: null, gs: undefined });
+    Object.assign(PR, { t, done: false, part: 0, hint: 0, pick: null, gs: undefined }); NOTES.p = [];
     drawPractice(noFocus);
   }
   function needTxt(s) {
@@ -208,12 +210,14 @@
     return L('Še ' + n + (n === 1 ? ' pravilen odgovor' : n === 2 ? ' pravilna odgovora' : ' pravilni odgovori') + ' zapored do stopnje ' + (s.l + 1) + '.', n + ' more correct ' + (n === 1 ? 'answer' : 'answers') + ' in a row to reach level ' + (s.l + 1) + '.');
   }
   function lvlHTML(s) {
-    return '<div class="lvl"><div class="lt"><b id="lvn">' + lvTxt(s.l) + '</b><span id="lvneed">' + needTxt(s) + '</span></div>' +
+    const rn = readyNeed(s, PR.id);
+    return '<div class="lvl"><div class="lt"><b id="lvn">' + lvTxt(s.l) + '</b><span id="lvneed">' + needTxt(s) + '</span>' + (rn ? '<span class="rneed" id="rneed">' + rn + '</span>' : '<span class="rneed" id="rneed"></span>') + '</div>' +
       '<div class="lvs" role="group" aria-label="' + L('Izberi stopnjo', 'Choose a level') + '">' + [1, 2, 3, 4, 5].map(l => '<button data-l="' + l + '" class="' + (l <= s.l ? 'f' : '') + (l === s.l ? ' on' : '') + '" aria-label="' + lvTxt(l) + '">' + l + '</button>').join('') + '</div></div>';
   }
   function setLvlUI(s) {
     const n = $('#lvn'); if (n) n.textContent = lvTxt(s.l);
     const nd = $('#lvneed'); if (nd) nd.textContent = needTxt(s);
+    const rn = $('#rneed'); if (rn) rn.textContent = readyNeed(s, PR.id);
     $$('.lvs button').forEach(x => { const l = +x.dataset.l; x.classList.toggle('f', l <= s.l); x.classList.toggle('on', l === s.l); });
   }
   const HELP = { factor: L('Piši npr. (x-3)(x+3) ali 2x(x^2+1). Potenca: x^2 ali x². Pritisni Enter za preverjanje.', 'Type e.g. (x-3)(x+3) or 2x(x^2+1). Power: x^2 or x². Press Enter to check.'), fact: L('Piši npr. 2^3·3·5 (piko ali * za množenje).', 'Type e.g. 2^3·3·5 (dot or * for times).') };
@@ -224,7 +228,7 @@
       '<div class="task card" id="task"><div class="tk"><span>' + L('Naloga ', 'Task ') + PR.k + '</span>' + (t.retry ? '<span class="re">' + L('Ponovitev naloge, ki ti ni uspela', 'Repeat of a task you missed') + '</span>' : '') + '</div><div class="p">' + rich(t.prompt) + '</div>' + (t.q ? '<div class="q m">' + fmt(t.q) + '</div>' : '') +
       (PR.guided ? '<ol class="gs" id="gs"></ol>' : '') +
       '<div class="ans" id="ans">' + ansHTML(t, 'p') + '</div><div id="pmsg"></div>' +
-      '<div class="acts" id="acts">' + actsHTML(t) + '</div></div><div id="fb"></div>' +
+      '<div class="acts" id="acts">' + actsHTML(t) + '</div></div>' + noteHTML('p', true) + '<div id="fb"></div>' +
       (HELP[t.type] ? '<p class="help">' + HELP[t.type] + '</p>' : '') + '<div class="pad"></div>';
     $$('.lvs button', T).forEach(b => { b.onclick = () => { const nl = +b.dataset.l; if (nl === s.l) return; s.l = nl; s.st = 0; s.wr = 0; if (s.mx < nl) s.mx = nl; save(); PR.q = []; setLvlUI(s); nextTask(true); }; });
     $$('.mode button', T).forEach(b => { b.onclick = () => { const on = b.dataset.m === '1'; if (on === PR.guided || PR.done) return; S.pref.steps = on; save(false); PR.guided = on; PR.gi = 0; PR.grv = {}; PR.rev = 0; drawPractice(); }; });
@@ -232,6 +236,7 @@
     const ha = $('#hint'); if (ha) ha.onclick = showHint;
     const nd = $('#nodo'); if (nd) nd.onclick = () => check({ none: true });
     const ch = $('#chk'); if (ch) ch.onclick = () => check();
+    bindNote('p', t, true);
     if (PR.guided) renderGuided(!noFocus);
     else if (!noFocus) focusFirst($('#ans'));
   }
@@ -248,6 +253,83 @@
     $('#pmsg').innerHTML = '<div class="msg"><b>' + L('Namig', 'Hint') + (PR.hint > 1 ? ' ' + PR.hint : '') + ':</b> ' + list.slice(0, PR.hint).map(x => rich(x)).join('<br>') + '<div class="small muted" style="margin-top:4px">' + L('Z namigom se naloga ne šteje za napredovanje.', 'With a hint the task does not count towards levelling up.') + '</div></div>';
   }
   const msg = (m, el) => { (el || $('#pmsg')).innerHTML = '<div class="msg">' + rich(m) + '</div>'; };
+
+  /* ---------- notebook for working ---------- */
+  const NOTES = {};
+  function noteHTML(key, open) {
+    return '<div class="note card' + (open ? ' open' : '') + '" id="note-' + key + '"><button class="nt-h" type="button" aria-expanded="' + (open ? 'true' : 'false') + '">' + I.pen + '<b>' + L('Postopek', 'Working') + '</b><span class="cnt" id="ncnt-' + key + '"></span><span class="chev">' + I.next + '</span></button>' +
+      '<div class="nb"><ol class="nl" id="nl-' + key + '"></ol><div class="fld nin">' + inp('nin-' + key, 'n-' + key, 'note', L('vrstica postopka, npr. 251 - 247 = 4', 'a line of working, e.g. 251 - 247 = 4'), L('Vrstica postopka', 'Line of working'), 1) + '</div>' +
+      '<p class="nhint">' + L('Enter doda vrstico. Vsaka vrstica z enačajem se preveri. Vrstica, ki se začne z enačajem, nadaljuje prejšnjo.', 'Enter adds a line. Every line with an equals sign is checked. A line starting with an equals sign continues the previous one.') + '</p></div></div>';
+  }
+  function noteLine(l, i, key, live, t) {
+    const r = live ? l.r : null, st = r ? r.st : 'neu';
+    let m; try { m = fmt(l.s); } catch (e) { m = esc(l.s); }
+    return '<li class="' + st + '"><span class="mk">' + (st === 'ok' ? '✓' : st === 'bad' ? '✗' : '·') + '</span><div class="lt"><div class="m">' + m + '</div>' + (r && r.msg ? '<div class="lm">' + rich(r.msg) + '</div>' : '') +
+      (r && r.final && t && key === 'p' && !PR.done ? '<button class="lnk use" data-i="' + i + '">' + L('Uporabi kot odgovor', 'Use as my answer') + '</button>' : '') + '</div><button class="del" data-i="' + i + '" aria-label="' + L('Izbriši vrstico', 'Delete line') + '">×</button></li>';
+  }
+  function renderNote(key, t, live) {
+    const box = $('#nl-' + key); if (!box) return;
+    const ls = NOTES[key] || [];
+    let prev = t.src || '';
+    ls.forEach(l => { if (live) { l.r = GD.noteCheck(l.s, t, prev); if (l.r && l.r.last) prev = l.r.last; else if (l.r && l.r.st === 'ok' && !/=/.test(l.s)) prev = l.s; } });
+    box.innerHTML = ls.map((l, i) => noteLine(l, i, key, live, t)).join('');
+    const c = $('#ncnt-' + key); if (c) c.textContent = ls.length ? ls.length + L(ls.length === 1 ? ' vrstica' : ls.length === 2 ? ' vrstici' : ls.length < 5 ? ' vrstice' : ' vrstic', ls.length === 1 ? ' line' : ' lines') : '';
+    $$('.del', box).forEach(b => { b.onclick = () => { ls.splice(+b.dataset.i, 1); renderNote(key, t, live); }; });
+    $$('.use', box).forEach(b => { b.onclick = () => { const l = ls[+b.dataset.i]; const v = l.r && l.r.last ? l.r.last : l.s.replace(/^=/, ''); if (PR.guided && PR.gs) { const fin = PR.gs.findIndex(x => x.kind === 'final'); if (PR.gi < fin) { PR.gi = fin; renderGuided(false); } } const a = $('#ans input'); if (a && !a.disabled) { a.value = v.trim(); a.dispatchEvent(new Event('input')); a.focus(); } }; });
+  }
+  function bindNote(key, t, live) {
+    const root = $('#note-' + key); if (!root) return;
+    NOTES[key] = NOTES[key] || [];
+    $('.nt-h', root).onclick = () => { const o = root.classList.toggle('open'); $('.nt-h', root).setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) setTimeout(() => $('#nin-' + key).focus(), 60); };
+    const el = $('#nin-' + key);
+    bindAns({ type: 'note' }, 'n-' + key, $('.nin', root), () => {
+      const v = el.value.trim(); if (!v) return;
+      NOTES[key].push({ s: v }); el.value = '';
+      renderNote(key, t, live);
+      const last = NOTES[key][NOTES[key].length - 1];
+      if (live && last.r) { last.r.st === 'ok' ? SND.tick() : last.r.st === 'bad' ? SND.bad() : 0; }
+      el.focus();
+    });
+    renderNote(key, t, live);
+  }
+
+  /* ---------- test readiness ---------- */
+  const READY = [
+    { ch: 'rk', l: 2, sl: 'Razlika kvadratov', en: 'Difference of squares' },
+    { ch: 'rk', l: 4, sl: 'Razlika kvadratov z izpostavljanjem', en: 'Difference of squares with a common factor' },
+    { ch: 'kb', l: 2, sl: 'Vsota in razlika kubov', en: 'Sum and difference of cubes' },
+    { ch: 'kb', l: 3, sl: 'Kubi z izpostavljanjem', en: 'Cubes with a common factor' },
+    { ch: 'vi', l: 3, sl: 'Vietovo pravilo', en: "Vieta's rule" },
+    { ch: 'mx', l: 3, sl: 'Mešano razstavljanje', en: 'Mixed factoring' },
+    { ch: 'de', l: 5, sl: 'Osnovni izrek o deljenju (2. naloga)', en: 'Division theorem (task 2)' },
+    { ch: 'pr', l: 3, sl: 'Ali je praštevilo (3. naloga)', en: 'Is it prime (task 3)' },
+    { ch: 'dv', l: 3, sl: 'D in v (4. naloga)', en: 'gcd and lcm (task 4)' },
+    { ch: 'se', l: 3, sl: 'Številski sestavi (5. naloga)', en: 'Number bases (task 5)' },
+    { ch: 'dj', l: 5, sl: 'Deljivost in števke (6. naloga)', en: 'Divisibility and digits (task 6)' },
+  ];
+  const NEED = 3;
+  function rStreak(it) { const s = C(it.ch); let n = 0; const h = (s.lh || []).filter(x => x[0] >= it.l); for (let i = h.length - 1; i >= 0; i--) { if (h[i][1]) n++; else break; } return Math.min(NEED, n); }
+  const rDone = it => rStreak(it) >= NEED;
+  function testDone() { const t = S.tests.slice(0, 1)[0]; return !!t && t.pts / t.max >= 0.9; }
+  function readyCount() { return READY.filter(rDone).length + (testDone() ? 1 : 0); }
+  const READY_N = READY.length + 1;
+  function readyHTML() {
+    const n = readyCount(), next = READY.find(it => !rDone(it));
+    return '<button class="ready card" id="ready"><div class="rh"><b>' + L('Pripravljenost za test', 'Test readiness') + '</b><span>' + n + ' / ' + READY_N + '</span></div><div class="rbar"><i style="width:' + (n / READY_N * 100) + '%"></i></div>' +
+      '<div class="rn">' + (n === READY_N ? L('Vse je zeleno. Znaš vsak tip naloge s preverjanja.', 'All green. You can do every task type from the quiz.') : next ? L('Naslednje: ', 'Next: ') + '<b>' + esc(L(next.sl, next.en)) + '</b>' : L('Naslednje: preizkusni test z vsaj 90 %', 'Next: the practice test with at least 90 %')) + '</div></button>';
+  }
+  function readySheet() {
+    sheet('<h2>' + L('Pripravljenost za test', 'Test readiness') + '</h2><p class="small muted">' + L('Vsaka točka je en tip naloge s preverjanja. Zelena je, ko rešiš ' + NEED + ' naloge zapored pravilno brez pomoči (brez namiga in brez Pokaži) na zahtevani stopnji ali višje. Zadnja točka je preizkusni test z vsaj 90 %. Ko je vse zeleno, znaš vse, kar je bilo na preverjanju; oceno pa da test, zato ga zjutraj reši še enkrat.', 'Each item is one task type from the quiz. It turns green when you solve ' + NEED + ' tasks in a row correctly without help (no hint, no Show me) at the required level or higher. The last item is the practice test with at least 90 %. When everything is green you can do everything that was on the quiz; the grade still comes from the test, so do it once more in the morning.') + '</p>' +
+      '<div class="rl">' + READY.map((it, i) => { const k = rStreak(it), d = k >= NEED; return '<button class="ri' + (d ? ' d' : '') + '" data-r="' + i + '"><span class="mk">' + (d ? '✓' : '') + '</span><span class="t"><b>' + esc(L(it.sl, it.en)) + '</b><span>' + (BY(it.ch).i + 1) + '. ' + esc(BY(it.ch).name) + ' · ' + L('stopnja ', 'level ') + it.l + '+ · ' + k + ' / ' + NEED + L(' zapored', ' in a row') + '</span></span>' + (d ? '' : '<span class="go">' + L('Vadi', 'Practise') + '</span>') + '</button>'; }).join('') +
+      '<button class="ri' + (testDone() ? ' d' : '') + '" data-r="test"><span class="mk">' + (testDone() ? '✓' : '') + '</span><span class="t"><b>' + L('Preizkusni test z vsaj 90 %', 'Practice test with at least 90 %') + '</b><span>' + (S.tests[0] ? L('zadnjič ', 'last time ') + S.tests[0].pts + ' / ' + S.tests[0].max : L('še nisi pisal', 'not taken yet')) + '</span></span>' + (testDone() ? '' : '<span class="go">' + L('Piši', 'Take it') + '</span>') + '</button></div>', (d, close) => {
+      $$('[data-r]', d).forEach(b => { b.onclick = () => { close(); const r = b.dataset.r; if (r === 'test') { go('test'); return; } const it = READY[+r], s = C(it.ch); if (s.l < it.l) { s.l = it.l; s.st = 0; s.wr = 0; if (s.mx < it.l) s.mx = it.l; save(false); } PR = null; go('v-' + it.ch); }; });
+    });
+  }
+  function readyNeed(s, id) {
+    const its = READY.filter(it => it.ch === id && !rDone(it)); if (!its.length) return '';
+    const it = its[0];
+    return s.l >= it.l ? L('Za test: ' + rStreak(it) + ' / ' + NEED + ' zapored brez pomoči', 'For the test: ' + rStreak(it) + ' / ' + NEED + ' in a row without help') : L('Za test potrebuješ stopnjo ' + it.l, 'For the test you need level ' + it.l);
+  }
 
   /* ---------- step-by-step solving ---------- */
   const wantSteps = s => (S.pref.steps === true ? true : S.pref.steps === false ? false : s.l <= 3);
@@ -318,7 +400,7 @@
 
   /* ---------- inputs: system keyboard + symbol bar ---------- */
   const IA = 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
-  const IM = { alg: 'text', num: 'numeric', set: 'numeric', fact: 'numeric', b: 'numeric', bx: 'text' };
+  const IM = { note: 'text', alg: 'text', num: 'numeric', set: 'numeric', fact: 'numeric', b: 'numeric', bx: 'text' };
   function inp(id, k, kp, ph, label, last) { const im = kp[0] === 'b' ? (+kp.slice(1) > 10 ? IM.bx : IM.b) : IM[kp]; return '<input id="' + id + '" data-k="' + k + '" data-kp="' + kp + '" inputmode="' + im + '" enterkeyhint="' + (last ? 'go' : 'next') + '" ' + IA + ' placeholder="' + esc(ph) + '" aria-label="' + esc(label) + '">'; }
   function ansHTML(t, k) {
     switch (t.type) {
@@ -366,7 +448,7 @@
   /* symbol bar above the system keyboard */
   const ACC = document.createElement('div'); ACC.className = 'acc'; ACC.hidden = true; document.body.appendChild(ACC);
   let ACT = null;
-  const ACCK = { alg: ['(', ')', '²', '³', '^', '−', '+'], num: ['−'], set: [',', '−'], fact: ['·', '^', '²', '³'], bx: ['A', 'B', 'C', 'D', 'E', 'F'] };
+  const ACCK = { note: ['=', '(', ')', '^', '²', '·', ':', '−', '+', '<', '√', '_'], alg: ['(', ')', '²', '³', '^', '−', '+'], num: ['−'], set: [',', '−'], fact: ['·', '^', '²', '³'], bx: ['A', 'B', 'C', 'D', 'E', 'F'] };
   function showAcc(el) {
     ACT = el;
     const kp = el.dataset.kp, ks = kp[0] === 'b' ? (+kp.slice(1) > 10 ? ACCK.bx : []) : (ACCK[kp] || []);
@@ -489,9 +571,12 @@
     let up = 0, down = 0;
     if (ok) { s.wr = 0; if (!PR.hint) s.st++; if (s.st >= 3 && s.l < 5 && !t.retry) { s.l++; s.st = 0; up = 1; if (s.l > s.mx) s.mx = s.l; } if (s.l === 5 && s.mx < 5) s.mx = 5; }
     else { s.st = 0; s.wr++; if (s.wr >= 2 && s.l > 1) { s.l--; s.wr = 0; down = 1; } PR.q.push({ v: t.v, l: t.lvl, due: PR.k + 2 }); S.wrong.unshift({ ch: PR.id, l: t.lvl, q: (t.prompt ? toPlain(t.prompt) + ' ' : '') + (t.q ? plain(t.q) : ''), a: toPlain(rightPlain(t)), g: toPlain(r.given || ''), at: Date.now() }); S.wrong = S.wrong.slice(0, 40); }
+    const wasReady = readyCount();
+    s.lh = (s.lh || []).concat([[t.lvl || s.l, ok && !PR.hint ? 1 : 0]]).slice(-20);
     if (s.mx < s.l) s.mx = s.l;
     save();
     ok ? SND.ok() : SND.bad();
+    if (readyCount() > wasReady) setTimeout(() => toast(L('Pripravljenost: ' + readyCount() + ' / ' + READY_N, 'Readiness: ' + readyCount() + ' / ' + READY_N)), up || down ? 1600 : 200);
     setLvlUI(s);
     if (up) { setTimeout(() => SND.up(), 300); toast(L('Napreduješ: stopnja ' + s.l + ' od 5', 'Level up: ' + s.l + ' of 5')); const b = $('.lvs button.on'); if (b) { const bb = b.getBoundingClientRect(); burst(bb.left + bb.width / 2, bb.top + bb.height / 2); } }
     if (down) toast(L('Nazaj na stopnjo ' + s.l + ', da utrdiš osnovo', 'Back to level ' + s.l + ' to firm up the basics'));
@@ -567,15 +652,16 @@
 
   /* ================= TEST ================= */
   let TS = null;
-  function newTest() { TS = { set: EV.testSet(), start: Date.now(), ans: {}, done: false, res: null, lang: getLang() }; }
+  function newTest() { TS = { set: EV.testSet(), start: Date.now(), ans: {}, done: false, res: null, lang: getLang() }; Object.keys(NOTES).forEach(k => { if (k[0] === 'T') delete NOTES[k]; }); }
   function renderTest() {
     if (!TS || TS.lang !== getLang()) newTest();
     const tot = TS.set.reduce((a, q) => a + q.parts.reduce((b, p) => b + p.pts, 0), 0);
     frame('<button class="ib" id="back" data-to="pot" aria-label="' + L('Nazaj', 'Back') + '">' + I.back + '</button><h1>' + L('Preizkusni test · skupina ', 'Practice test · group ') + String.fromCharCode(65 + (S.tests.length % 4)) + '</h1><span class="chip timer" id="tmr">0:00</span>' + e12Btn(),
       '<div class="col"><p class="muted" style="margin:16px 2px 0">' + (OSS ? L('Šest nalog kot na šolskem preverjanju, brez kalkulatorja. Skupaj ' + tot + ' točk. Vpiši odgovore, nato oddaj.', 'Six tasks like a school quiz, no calculator. ' + tot + ' points in total. Fill in the answers, then submit.') : L('Enaka zgradba kot preverjanje 7. 12. 2026, brez kalkulatorja. Skupaj ' + tot + ' točk. Vpiši odgovore, nato oddaj.', 'Same structure as the 7 Dec 2026 quiz, no calculator. ' + tot + ' points in total. Fill in the answers, then submit.')) + '</p>' +
-      TS.set.map((q, qi) => '<div class="tq plate"><div class="h"><b>' + q.n + '.</b><span>' + esc(q.title) + '</span></div>' + q.parts.map((p, pi) => { const k = qi + '-' + pi; return '<div class="tp" id="tp-' + k + '"><div class="pp">' + (p.title ? '<b>' + p.title + ')</b>' : '') + '<span>' + (q.parts.length > 1 && p.type === 'factor' ? '' : rich(p.prompt)) + '</span><span class="small muted">' + p.pts + L(' t.', ' pts') + '</span></div>' + (p.q ? '<div class="q2 m">' + fmt(p.q) + '</div>' : '') + '<div class="ansT" id="ansT-' + k + '">' + ansHTML(p, k) + '</div><div id="tr-' + k + '"></div></div>'; }).join('') + '</div>').join('') +
+      TS.set.map((q, qi) => '<div class="tq plate"><div class="h"><b>' + q.n + '.</b><span>' + esc(q.title) + '</span></div>' + q.parts.map((p, pi) => { const k = qi + '-' + pi; return '<div class="tp" id="tp-' + k + '"><div class="pp">' + (p.title ? '<b>' + p.title + ')</b>' : '') + '<span>' + (q.parts.length > 1 && p.type === 'factor' ? '' : rich(p.prompt)) + '</span><span class="small muted">' + p.pts + L(' t.', ' pts') + '</span></div>' + (p.q ? '<div class="q2 m">' + fmt(p.q) + '</div>' : '') + '<div class="ansT" id="ansT-' + k + '">' + ansHTML(p, k) + '</div>' + noteHTML('T' + k, false) + '<div id="tr-' + k + '"></div></div>'; }).join('') + '</div>').join('') +
       '<div id="tscore"></div><div class="acts" style="margin-top:18px"><button class="btn sec" id="tnew">' + L('Nova skupina', 'New group') + '</button><button class="btn" id="tsub">' + L('Oddaj test', 'Submit') + '</button></div><div class="pad"></div></div>');
     TS.set.forEach((q, qi) => q.parts.forEach((p, pi) => { const k = qi + '-' + pi; bindAns(p, k, $('#ansT-' + k), () => { const all = $$('.ansT input:not([disabled])'); const i = all.indexOf(document.activeElement); if (i >= 0 && all[i + 1]) all[i + 1].focus(); else if (document.activeElement) document.activeElement.blur(); }); }));
+    TS.set.forEach((q, qi) => q.parts.forEach((p, pi) => bindNote('T' + qi + '-' + pi, p, TS.done)));
     $('#tnew').onclick = () => { newTest(); renderTest(); };
     $('#tsub').onclick = () => (TS.done ? (newTest(), renderTest()) : submitTest());
     const tick = () => { const s = Math.floor((Date.now() - TS.start) / 1000); const el = $('#tmr'); if (el) el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -619,6 +705,7 @@
       try { const d = await e12('review', { rezultat: R.pts + '/' + R.max, naloge: lines.join('\n') }); $('#trev').innerHTML = e12box(rich(d.text)); }
       catch (e) { $('#trev').innerHTML = e12box(esc(e.message)); a.disabled = false; }
     };
+    TS.set.forEach((q, qi) => q.parts.forEach((p, pi) => { const key = 'T' + qi + '-' + pi; if ((NOTES[key] || []).length) { renderNote(key, p, true); const r = $('#note-' + key); if (r) r.classList.add('open'); } }));
     $('#tsub').textContent = L('Nova skupina', 'New group'); $('#tnew').style.display = 'none';
   }
 

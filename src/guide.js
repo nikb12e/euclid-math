@@ -200,5 +200,71 @@ const GD = (() => {
     if (st.kind === 'fact') return factorize(st.n).map(([p, e]) => p + (e > 1 ? '^' + e : '')).join('*');
     return '';
   }
-  return { build, checkStep, answer, ACT };
+
+  /* ---------- notebook: checking lines of working ---------- */
+  function evalNum(src) {
+    let s = String(src).replace(/\s+/g, '').replace(/[·×⋅]/g, '*').replace(/[:÷]/g, '/').replace(/[−–]/g, '-').replace(/,/g, '.').replace(/²/g, '^2').replace(/³/g, '^3');
+    let i = 0;
+    const peek = () => s[i];
+    function num() {
+      const m = /^([0-9A-Fa-f]+)_(\d+)/.exec(s.slice(i));
+      if (m) { const b = +m[2]; if (b < 2 || b > 16) throw 0; const v = parseInt(m[1], b); const back = v.toString(b).toUpperCase(); if (back !== m[1].toUpperCase().replace(/^0+(?=.)/, '')) throw 0; i += m[0].length; return v; }
+      const d = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!d) throw 0; i += d[0].length; return +d[0];
+    }
+    function atom() {
+      if (peek() === '(') { i++; const v = expr(); if (peek() !== ')') throw 0; i++; return v; }
+      if (peek() === '√') { i++; const v = peek() === '(' ? atom() : num(); if (v < 0) throw 0; return Math.sqrt(v); }
+      if (peek() === '-') { i++; return -pw(); }
+      return num();
+    }
+    function pw() { const b = atom(); if (peek() === '^') { i++; const e = pw(); return Math.pow(b, e); } return b; }
+    function term() { let v = pw(); for (;;) { const c = peek(); if (c === '*') { i++; v *= pw(); } else if (c === '/') { i++; const d = pw(); if (d === 0) throw 0; v /= d; } else if (c === '(' || c === '√') v *= pw(); else return v; } }
+    function expr() { let v = term(); for (;;) { const c = peek(); if (c === '+') { i++; v += term(); } else if (c === '-') { i++; v -= term(); } else return v; } }
+    if (!s) throw 0;
+    const v = expr(); if (i !== s.length || !isFinite(v)) throw 0; return v;
+  }
+  const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-9) * Math.max(1, Math.abs(a), Math.abs(b));
+  const fmtNum = v => { const r = Math.round(v * 1e6) / 1e6; return String(r).replace('.', L(',', '.')); };
+  const DEF = /^\s*(a|b|m|n|p|q|k|o|r|D|v|x|y)\s*=\s*[^=<>≈]+$/;
+  function noteCheck(line, t, prev) {
+    const raw = String(line).trim(); if (!raw) return null;
+    if (raw.split(',').every(x => DEF.test(x))) return { st: 'neu', msg: L('Zapisano.', 'Noted.') };
+    const parts = raw.split(/(<=|>=|≤|≥|=|<|>|≈)/);
+    const sides = [], ops = [];
+    parts.forEach((x, j) => { if (j % 2) ops.push(x); else sides.push(x.trim()); });
+    if (sides[0] === '' && ops.length) sides[0] = prev || (t && (t.src || t.q)) || '';
+    if (sides.length >= 3 && /^[a-zA-Z]$/.test(sides[0]) && ops[0] === '=') { sides.shift(); ops.shift(); }
+    if (sides.some(x => !x)) return { st: 'bad', msg: L('Manjka izraz na eni strani.', 'One side is empty.') };
+    if (sides.length === 1) {
+      if (t && t.type === 'factor') {
+        const a = safePoly(sides[0]); const b = safePoly(t.src);
+        if (a && b && P.eq(a, b)) { const r = MX.checkFactor(sides[0], t.src, t.ans); return r.ok ? { st: 'ok', msg: L('Enako začetnemu izrazu in do konca razstavljeno.', 'Equal to the original and fully factored.'), final: true } : { st: 'ok', msg: L('Enako začetnemu izrazu.', 'Equal to the original.') }; }
+        if (a && b) return { st: 'bad', msg: L('Ni enako začetnemu izrazu. Zmnoženo da $', 'Not equal to the original. Multiplied out: $') + MX.polyStr(a) + '$.' };
+      }
+      return { st: 'neu', msg: L('Zapiši z enačajem, da preverim, npr. $19*13 = 247$.', 'Write it with an equals sign so I can check, e.g. $19*13 = 247$.') };
+    }
+    let nums = null; try { nums = sides.map(evalNum); } catch (e) { nums = null; }
+    if (nums) {
+      for (let j = 0; j < ops.length; j++) {
+        const a = nums[j], b = nums[j + 1], o = ops[j];
+        const ok = o === '=' ? near(a, b) : o === '≈' ? Math.abs(a - b) <= 0.051 * Math.max(1, Math.abs(b) > 10 ? 1 : 1) + 1e-9 : o === '<' ? a < b : o === '>' ? a > b : o === '<=' || o === '≤' ? a <= b : a >= b;
+        if (!ok) {
+          const lit = x => /^-?\d+([.,]\d+)?$/.test(x);
+          if (o === '=' && lit(sides[j + 1])) return { st: 'bad', msg: L('Ne drži: $' + sides[j] + ' = ' + fmtNum(a) + '$, ne $' + sides[j + 1] + '$.', 'Not true: $' + sides[j] + ' = ' + fmtNum(a) + '$, not $' + sides[j + 1] + '$.') };
+          if (o === '=' && lit(sides[j])) return { st: 'bad', msg: L('Ne drži: $' + sides[j + 1] + ' = ' + fmtNum(b) + '$, ne $' + sides[j] + '$.', 'Not true: $' + sides[j + 1] + ' = ' + fmtNum(b) + '$, not $' + sides[j] + '$.') };
+          return { st: 'bad', msg: L('Ne drži: $' + sides[j] + '$ je $' + fmtNum(a) + '$, $' + sides[j + 1] + '$ pa $' + fmtNum(b) + '$.', 'Not true: $' + sides[j] + '$ is $' + fmtNum(a) + '$ and $' + sides[j + 1] + '$ is $' + fmtNum(b) + '$.') };
+        }
+      }
+      return { st: 'ok', msg: L('Drži.', 'Correct.') };
+    }
+    if (ops.some(o => o !== '=')) return { st: 'neu', msg: L('Te vrstice ne znam preveriti.', 'I cannot check this line.') };
+    const ps = sides.map(safePoly);
+    if (ps.some(x => !x)) return { st: 'neu', msg: L('Zapisa ne razumem do konca, preverim ga ne morem.', 'I cannot fully read this line, so I cannot check it.') };
+    if (!(t && t.type === 'factor')) { for (let j = 1; j < ps.length; j++) if (!P.eq(ps[0], ps[j])) return { st: 'neu', msg: L('Enačba z neznanko: preveriš jo tako, da vstaviš rešitev.', 'An equation with an unknown: check it by substituting your solution.') }; }
+    for (let j = 1; j < ps.length; j++) if (!P.eq(ps[0], ps[j])) return { st: 'bad', msg: L('Ne drži. Levo zmnoženo: $', 'Not equal. Left multiplied out: $') + MX.polyStr(ps[j - 1]) + L('$, desno: $', '$, right: $') + MX.polyStr(ps[j]) + '$.' };
+    let msg = L('Drži.', 'Correct.'), fin = false;
+    if (t && t.type === 'factor') { const b = safePoly(t.src); if (b && P.eq(ps[0], b)) { const last = sides[sides.length - 1]; const r = MX.checkFactor(last, t.src, t.ans); if (r.ok) { msg = L('Drži in je do konca razstavljeno.', 'Correct and fully factored.'); fin = true; } } }
+    return { st: 'ok', msg, final: fin, last: sides[sides.length - 1] };
+  }
+  return { build, checkStep, answer, ACT, noteCheck, evalNum };
 })();
