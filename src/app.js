@@ -1,10 +1,10 @@
-/* Euclid 1.1: user interface (home, theory, practice loop, test, settings, AI tutor). Design language: Byrne's Euclid (1847). */
+/* Euclid 1.2: user interface (home, explanation, step-by-step practice, test, settings, AI tutor). */
 (() => {
   'use strict';
   const { L, setLang, getLang, esc, fmt, rich, checkFactor, parse, isPrime, factStr, validIn, gcd, ri, plain, dec } = MX;
-  const VER = '1.1';
+  const VER = '1.2';
   const VERS = [
-    { v: '1.1', d: '13. 12. 2026', sl: ['Prva odprtokodna različica: devet poglavij, vadba v zanki s stopnjami 1 do 5, vadbeni test', 'Oblikovni jezik po Byrnovih Elementih, sistemska tipkovnica z vrstico simbolov', 'Angleščina in slovenščina', 'Tutor z lastnim ključem API (OpenRouter, Anthropic ali OpenAI)'], en: ['First open source release: nine chapters, practice loop with levels 1 to 5, practice test', "Design language after Byrne's Euclid, the phone's own keyboard with a symbol bar", 'English and Slovenian', 'AI tutor with your own API key (OpenRouter, Anthropic or OpenAI)'] },
+    { v: '1.2', d: '13. 12. 2026', sl: ['Prva odprtokodna različica: devet poglavij, vadba v zanki s stopnjami 1 do 5, vadbeni test', 'Oblikovni jezik po Byrnovih Elementih, sistemska tipkovnica z vrstico simbolov', 'Angleščina in slovenščina', 'Tutor z lastnim ključem API (OpenRouter, Anthropic ali OpenAI)', 'Reševanje po korakih'], en: ['First open source release: nine chapters, practice loop with levels 1 to 5, practice test', "Design language after Byrne's Euclid, the phone's own keyboard with a symbol bar", 'English and Slovenian', 'AI tutor with your own API key (OpenRouter, Anthropic or OpenAI)', 'Step-by-step solving'] },
   ];
   const OSS = !!window.EVKLID_OSS;
   const TEST_DAY = window.EVKLID_TEST_DAY || (OSS ? '' : '2026-12-14');
@@ -13,8 +13,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ab = { ab: true };
-  const RN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const toPlain = s => String(s || '').split('$').map((p, i) => (i % 2 ? plain(p) : p.replace(/\*\*/g, ''))).join('');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = () => matchMedia('(pointer: coarse)').matches;
@@ -38,50 +37,6 @@
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
   };
   const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="3" fill="#141414"/><path d="M6 6h20v11h-9v9H6z" fill="#1d52c9"/><rect x="17" y="17" width="9" height="9" fill="#d8342a"/><circle cx="26" cy="6" r="2.6" fill="#f2b22a"/></svg>';
-  const GLY = {
-    rk: '<path class="f" style="fill:var(--B)" d="M8 8h40v22H30v18H8z"/><rect class="f" style="fill:var(--R)" x="30" y="30" width="18" height="18"/><rect class="d" pathLength="1" x="8" y="8" width="40" height="40"/><path class="d" pathLength="1" style="--d:.15" d="M30 48V30h18"/>',
-    kb: '<path class="f" style="fill:var(--Y)" d="M28 7l19 10-19 10L9 17z"/><path class="f" style="fill:var(--R)" d="M9 17l19 10v21L9 38z"/><path class="f" style="fill:var(--B)" d="M47 17L28 27v21l19-10z"/><path class="d" pathLength="1" d="M28 7l19 10v21L28 48 9 38V17zM9 17l19 10 19-10M28 27v21"/>',
-    vi: '<circle class="f" style="fill:var(--B)" cx="21" cy="28" r="14"/><circle class="f" style="fill:var(--R)" cx="35" cy="28" r="14"/><path class="f" style="fill:var(--Y)" d="M28 15.9A14 14 0 0 1 28 40.1A14 14 0 0 1 28 15.9z"/><circle class="d" pathLength="1" cx="21" cy="28" r="14"/><circle class="d" pathLength="1" style="--d:.15" cx="35" cy="28" r="14"/>',
-    mx: '<path class="f" style="fill:var(--Y)" d="M28 7L28 34 9 47z"/><path class="f" style="fill:var(--R)" d="M28 7L47 47 28 34z"/><path class="f" style="fill:var(--B)" d="M9 47L28 34 47 47z"/><path class="d" pathLength="1" d="M28 7L47 47H9zM28 7v27M9 47l19-13 19 13"/>',
-    de: '<rect class="f" style="fill:var(--B)" x="6" y="21" width="10" height="14"/><rect class="f" style="fill:var(--B);opacity:.7" x="17" y="21" width="10" height="14"/><rect class="f" style="fill:var(--B)" x="28" y="21" width="10" height="14"/><rect class="f" style="fill:var(--R)" x="39" y="21" width="11" height="14"/><path class="d" pathLength="1" d="M6 21h44v14H6zM16 21v14M27 21v14M38 21v14M6 41v4h32v-4"/>',
-    dj: '<g class="f">' + [0, 1, 2].map(r => [0, 1, 2].map(c => '<circle cx="' + (14 + c * 14) + '" cy="' + (14 + r * 14) + '" r="5" style="fill:' + ((r + c) % 2 === 0 ? 'var(--Y)' : 'var(--bg)') + '"/>').join('')).join('') + '</g><path class="d" pathLength="1" d="M7 7h42v42H7z"/><g class="d" pathLength="1">' + '</g>',
-    pr: '<g class="f">' + Array.from({ length: 16 }, (_, i) => { const n = i + 1, x = 7 + (i % 4) * 11, y = 7 + Math.floor(i / 4) * 11; return '<rect x="' + x + '" y="' + y + '" width="9" height="9" style="fill:' + ([2, 3, 5, 7, 11, 13].includes(n) ? 'var(--R)' : 'var(--hair)') + '"/>'; }).join('') + '</g><path class="d" pathLength="1" d="M5 5h46v46H5z"/>',
-    dv: '<rect class="f" style="fill:var(--B)" x="6" y="14" width="28" height="28"/><rect class="f" style="fill:var(--Y)" x="34" y="14" width="16" height="16"/><rect class="f" style="fill:var(--R)" x="34" y="30" width="12" height="12"/><rect class="f" style="fill:var(--Y);opacity:.6" x="46" y="30" width="4" height="12"/><path class="d" pathLength="1" d="M6 14h44v28H6zM34 14v28M34 30h16M46 30v12"/>',
-    se: '<rect class="f" style="fill:var(--Y)" x="6" y="40" width="7" height="7"/><rect class="f" style="fill:var(--R)" x="15" y="33" width="14" height="14"/><rect class="f" style="fill:var(--B)" x="31" y="21" width="21" height="26"/><path class="d" pathLength="1" d="M6 40h7v7H6zM15 33h14v14H15zM31 21h21v26H31zM4 49h50"/>',
-  };
-  const glyph = (id, cls) => '<svg class="glyph ' + (cls || '') + '" viewBox="0 0 56 56" aria-hidden="true">' + GLY[id] + '</svg>';
-  let GIO = null;
-  function drawGlyphs(root) {
-    const gs = $$('.glyph', root);
-    if (reduced() || !('IntersectionObserver' in window)) { gs.forEach(g => g.classList.add('on')); return; }
-    if (GIO) GIO.disconnect();
-    GIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); GIO.unobserve(e.target); } }), { threshold: 0.3 });
-    gs.forEach((g, i) => { g.style.setProperty('--d', (i % 5) * 0.08); GIO.observe(g); });
-  }
-
-  /* ---------- polygons (levels) ---------- */
-  const SIDES = [3, 4, 5, 6, 0], LCOL = ['var(--Y)', 'var(--R)', 'var(--B)', 'var(--Y)', 'var(--R)'];
-  function polyPts(n, r, cx, cy, N) {
-    N = N || 60; const pts = [];
-    if (!n) { for (let i = 0; i < N; i++) { const t = -Math.PI / 2 + i / N * 2 * Math.PI; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return pts; }
-    const a0 = n === 4 ? -Math.PI * 3 / 4 : -Math.PI / 2, rr = n === 4 ? r * 0.92 : r;
-    const V = []; for (let i = 0; i < n; i++) { const t = a0 + i / n * 2 * Math.PI; V.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); }
-    for (let i = 0; i < N; i++) { const f = i / N * n, k = Math.floor(f), u = f - k, A = V[k], B = V[(k + 1) % n]; pts.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u]); }
-    return pts;
-  }
-  const polyD = pts => 'M' + pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join('L') + 'Z';
-  const lvPath = (l, r, c) => polyD(polyPts(SIDES[l - 1], r, c, c + (SIDES[l - 1] === 3 ? r * 0.12 : 0)));
-  const lvIcon = (l, fill) => '<svg viewBox="0 0 30 30"><path d="' + lvPath(l, 12, 15) + '" style="fill:' + (fill ? LCOL[l - 1] : 'none') + '"/></svg>';
-  function morph(el, from, to, cb) {
-    const r = 26, c = 30;
-    if (reduced()) { el.setAttribute('d', lvPath(to, r, c)); el.style.fill = LCOL[to - 1]; return cb && cb(); }
-    const A = polyPts(SIDES[from - 1], r, c, c + (SIDES[from - 1] === 3 ? r * 0.12 : 0)), B = polyPts(SIDES[to - 1], r, c, c + (SIDES[to - 1] === 3 ? r * 0.12 : 0));
-    const t0 = performance.now();
-    const step = now => { const k = Math.min(1, (now - t0) / 850), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el.setAttribute('d', polyD(A.map((p, i) => [p[0] + (B[i][0] - p[0]) * e, p[1] + (B[i][1] - p[1]) * e]))); if (k < 1) requestAnimationFrame(step); else { el.style.fill = LCOL[to - 1]; if (cb) cb(); } };
-    requestAnimationFrame(step);
-  }
-  const lvName = l => L('Stopnja ', 'Level ') + RN[l - 1];
-  const lvShape = l => [L('trikotnik', 'triangle'), L('kvadrat', 'square'), L('petkotnik', 'pentagon'), L('šestkotnik', 'hexagon'), L('krog', 'circle')][l - 1];
 
   /* ---------- state ---------- */
   let U = null, SYNC = 'local';
@@ -123,7 +78,7 @@
       fr.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f; const s = t0 + i * (gap || 0.075); g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol || 0.05, s + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, s + (dur || 0.22)); o.connect(g); g.connect(AC.destination); o.start(s); o.stop(s + (dur || 0.22) + 0.03); });
     } catch (e) { /* no audio */ }
   }
-  const SND = { ok: () => tone([659.3, 987.8], 'sine', 0.32, 0.045), bad: () => tone([196, 146.8], 'triangle', 0.24, 0.04), up: () => tone([523.3, 659.3, 784, 1046.5], 'sine', 0.42, 0.04, 0.09) };
+  const SND = { ok: () => tone([659.3, 987.8], 'sine', 0.32, 0.045), bad: () => tone([196, 146.8], 'triangle', 0.24, 0.04), up: () => tone([523.3, 659.3, 784, 1046.5], 'sine', 0.42, 0.04, 0.09), tick: () => tone([784], 'sine', 0.12, 0.03) };
 
   function toast(html) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => { d.style.transition = 'opacity .3s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 320); }, 2300); }
   function burst(x, y) {
@@ -172,69 +127,63 @@
     const b = $('#back'); if (b) b.onclick = () => go(b.dataset.to || 'pot');
   }
   const AION = () => (OSS ? !!window.EVKLID_AI : typeof XID !== 'undefined' && XID.enabled && !!U);
-  const e12Btn = () => (AION() ? '<button class="ib" id="e12btn" aria-label="' + (OSS ? L('Vprašaj tutorja', 'Ask the tutor') : L('Vprašaj E12', 'Ask E12')) + '" style="color:var(--B)">' + I.e12 + '</button>' : '');
+  const e12Btn = () => (AION() ? '<button class="askb" id="e12btn">' + I.e12 + '<span>' + L('Vprašaj', 'Ask') + '</span></button>' : '');
 
   /* ================= HOME ================= */
+  const lvTxt = l => L('Stopnja ' + l + ' od 5', 'Level ' + l + ' of 5');
   function chRow(c) {
-    const s = C(c.id), l = s.n ? s.mx : 0;
-    return '<button class="chr" data-ch="' + c.id + '"><span class="rn">' + RN[c.i] + '</span><span class="gl">' + glyph(c.id) + '</span><span class="t"><b>' + esc(c.name) + '</b><span>' + rich(c.f) + '</span></span><span class="lvp" title="' + (l ? lvName(l) : '') + '">' + (l ? '<svg viewBox="0 0 34 34"><path d="' + lvPath(l, 13, 17) + '" style="fill:' + LCOL[l - 1] + ';stroke:var(--ink);stroke-width:1.4"/></svg>' : '<svg viewBox="0 0 34 34"><path d="' + lvPath(1, 13, 17) + '" style="fill:none;stroke:var(--hair);stroke-width:1.4;stroke-dasharray:3 3"/></svg>') + '</span></button>';
+    const s = C(c.id);
+    const right = s.n ? '<span class="pg"><span class="lt">' + lvTxt(s.l) + '</span><span class="pbar"><i style="width:' + (s.mx / 5 * 100) + '%"></i></span></span>' : (s.th ? '<span class="pg"><span class="lt">' + L('Razlaga prebrana', 'Theory read') + '</span></span>' : '<span class="pg"><span class="lt nw">' + L('Še ne', 'Not yet') + '</span></span>');
+    return '<button class="chr" data-ch="' + c.id + '"><span class="num">' + (c.i + 1) + '</span><span class="t"><b>' + esc(c.name) + '</b><span>' + rich(c.f) + '</span></span>' + right + '</button>';
   }
   function testBadge() {
-    const d = today(); if (!TEST_DAY) return '<span class="kick">' + L('Elementi za test', 'Elements for the test') + '</span>'; if (d === TEST_DAY) return '<span class="chip y">' + L('Test je danes', 'Test day') + '</span>';
+    if (!TEST_DAY) return '';
+    const d = today(); if (d === TEST_DAY) return '<span class="chip y">' + L('Test je danes', 'Test is today') + '</span>';
     const k = Math.round((new Date(TEST_DAY + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5);
-    return k === 1 ? '<span class="chip y">' + L('Test je jutri', 'Test tomorrow') + '</span>' : k > 1 && k < 8 ? '<span class="chip y">' + L('Test čez ' + k + ' dni', 'Test in ' + k + ' days') + '</span>' : '<span class="kick">' + L('Elementi za test', 'Elements for the test') + '</span>';
+    return k === 1 ? '<span class="chip y">' + L('Test je jutri', 'Test is tomorrow') + '</span>' : k > 1 && k < 8 ? '<span class="chip y">' + L('Test čez ' + k + ' dni', 'Test in ' + k + ' days') + '</span>' : '';
   }
+  const target = c => { const s = C(c.id); return (s.n || s.th ? 'v-' : 'p-') + c.id; };
   function renderHome() {
-    const last = S.last && BY(S.last) ? BY(S.last) : CH()[0];
-    const days = S.days[today()] || 0, acc = S.tot ? Math.round(S.ok / S.tot * 100) + '%' : '–';
+    const last = S.last && BY(S.last) ? BY(S.last) : CH()[0], ls = C(last.id);
+    const days = S.days[today()] || 0, acc = S.tot ? Math.round(S.ok / S.tot * 100) + ' %' : '–';
     const lastT = S.tests[0];
+    const contLabel = (S.tot ? L('Nadaljuj', 'Continue') : L('Začni', 'Start')) + ': ' + (last.i + 1) + '. ' + esc(last.name);
     frame('<div class="brand">' + LOGO + '<span>' + L('Evklid', 'Euclid') + '</span></div>' + e12Btn() + who(),
-      '<section class="hero"><div>' + testBadge() + '<h2>' + L('Devet <em>propozicij</em> do testa.', 'Nine <em>propositions</em> to the test.') + '</h2><p>' + L('Izberi pravilo, poglej, kako deluje, in ga vadi v zanki. Naloge postajajo težje in se mešajo z drugimi pravili, napake se vrnejo.', 'Pick a rule, see how it works and practise it in a loop. Tasks get harder and mix with other rules, mistakes come back.') + '</p><div class="cta"><button class="btn" id="cont">' + L('Nadaljuj', 'Continue') + ': ' + RN[last.i] + '. ' + esc(last.name) + I.next + '</button><button class="btn sec" id="totest">' + L('Test', 'Test') + '</button></div></div><div class="art" id="heroart"></div></section>' +
-      '<div class="book"><b>' + L('Knjiga I', 'Book I') + '</b><span>' + L('Razstavljanje', 'Factoring') + '</span></div><div class="toc">' + CH().filter(c => c.g === 1).map(chRow).join('') + '</div>' +
-      '<div class="book"><b>' + L('Knjiga II', 'Book II') + '</b><span>' + L('Števila', 'Numbers') + '</span></div><div class="toc">' + CH().filter(c => c.g === 2).map(chRow).join('') + '</div>' +
-      '<button class="testcard" id="testc"><span class="qed"></span><span><b>' + (OSS ? L('Vadbeni test', 'Practice test') : L('Test kot preverjanje 7. 12.', 'Test like the 7 Dec quiz')) + '</b><span class="s">' + (lastT ? L('Zadnjič ', 'Last time ') + lastT.pts + ' / ' + lastT.max + L(' točk', ' points') : L('6 nalog, enaka zgradba, nove številke, točkovanje', '6 tasks, same structure, new numbers, scored')) + '</span></span><span class="go">' + I.next + '</span></button>' +
-      '<div class="stats"><div class="stat"><b>' + days + '</b><span>' + L('danes', 'today') + '</span></div><div class="stat"><b>' + S.tot + '</b><span>' + L('skupaj rešenih', 'solved in total') + '</span></div><div class="stat"><b>' + acc + '</b><span>' + L('natančnost', 'accuracy') + '</span></div><div class="stat"><b>' + CH().filter(c => C(c.id).mx >= 5).length + '/9</b><span>' + L('do kroga', 'reached the circle') + '</span></div></div>' +
-      '<p class="foot2">' + L('Evklid', 'Euclid') + ' ' + VER + ' · ' + L('iz zapiskov matematike, 1. letnik', 'from first-year maths notes') + ' · <button id="vers">' + L('različice', 'versions') + '</button>' + (OSS ? '' : ' · XTRSlab') + '</p>');
-    $$('.chr').forEach(b => { b.onclick = () => { const s = C(b.dataset.ch); go((s.n ? 'v-' : 'p-') + b.dataset.ch); }; });
-    $('#cont').onclick = () => { const s = C(last.id); go((s.n ? 'v-' : 'p-') + last.id); };
-    $('#totest').onclick = $('#testc').onclick = () => go('test');
+      '<section class="intro">' + testBadge() + '<h2>' + L('Vadba za test iz matematike', 'Maths test practice') + '</h2><p>' + L('Devet poglavij, od razlike kvadratov do številskih sestavov. Pri vsakem najprej kratka razlaga, nato naloge, ki postajajo vse težje.', 'Nine chapters, from the difference of squares to number bases. Each starts with a short explanation, then tasks that get harder.') + '</p>' +
+      '<button class="btn w big" id="cont"><span>' + contLabel + (ls.n ? '<small>' + lvTxt(ls.l) + '</small>' : '') + '</span>' + I.next + '</button></section>' +
+      '<h3 class="grp">' + L('Razstavljanje', 'Factoring') + '</h3><div class="toc">' + CH().filter(c => c.g === 1).map(chRow).join('') + '</div>' +
+      '<h3 class="grp">' + L('Števila', 'Numbers') + '</h3><div class="toc">' + CH().filter(c => c.g === 2).map(chRow).join('') + '</div>' +
+      '<button class="testcard" id="testc"><span><b>' + L('Preizkusni test', 'Practice test') + '</b><span class="s">' + (OSS ? L('6 nalog kot na šolskem preverjanju, s točkami', '6 tasks like a school quiz, scored') : L('6 nalog kot na preverjanju 7. 12., nove številke, s točkami', '6 tasks like the 7 Dec quiz, new numbers, scored')) + (lastT ? ' · ' + L('zadnjič ', 'last time ') + lastT.pts + ' / ' + lastT.max : '') + '</span></span><span class="go">' + I.next + '</span></button>' +
+      '<div class="stats"><div class="stat"><b>' + days + '</b><span>' + L('nalog danes', 'tasks today') + '</span></div><div class="stat"><b>' + S.tot + '</b><span>' + L('nalog skupaj', 'tasks in total') + '</span></div><div class="stat"><b>' + acc + '</b><span>' + L('pravilnih', 'correct') + '</span></div></div>' +
+      '<p class="foot2">' + L('Evklid', 'Euclid') + ' ' + VER + ' · <button id="vers">' + L('različice', 'versions') + '</button></p>');
+    $$('.chr').forEach(b => { b.onclick = () => go(target(BY(b.dataset.ch))); });
+    $('#cont').onclick = () => go(target(last));
+    $('#testc').onclick = () => go('test');
     $('#vers').onclick = () => versions();
-    VIZ.squares($('#heroart'), { a: 7, b: 3, auto: true, hero: true });
-    drawGlyphs(app);
   }
 
   /* ================= CHAPTER ================= */
   let PR = null;
   function renderChapter(id, tab) {
     const c = BY(id);
-    frame('<button class="ib" id="back" data-to="pot" aria-label="' + L('Nazaj', 'Back') + '">' + I.back + '</button><h1><em>' + RN[c.i] + '.</em>' + esc(c.name) + '</h1>' + e12Btn(),
-      '<div class="col"><div class="seg"><button data-t="pravilo" class="' + (tab === 'pravilo' ? 'on' : '') + '">' + L('Pravilo', 'Rule') + '</button><button data-t="vadba" class="' + (tab === 'vadba' ? 'on' : '') + '">' + L('Vadba', 'Practice') + '</button></div><div id="tab"></div></div>');
+    frame('<button class="ib" id="back" data-to="pot" aria-label="' + L('Nazaj', 'Back') + '">' + I.back + '</button><h1>' + (c.i + 1) + '. ' + esc(c.name) + '</h1>' + e12Btn(),
+      '<div class="col"><div class="seg"><button data-t="pravilo" class="' + (tab === 'pravilo' ? 'on' : '') + '">' + L('Razlaga', 'Explanation') + '</button><button data-t="vadba" class="' + (tab === 'vadba' ? 'on' : '') + '">' + L('Vaje', 'Practice') + '</button></div><div id="tab"></div></div>');
     $$('.seg button').forEach(b => { b.onclick = () => go((b.dataset.t === 'vadba' ? 'v-' : 'p-') + id); });
     if (tab === 'pravilo') theory(c); else practice(c);
   }
   function theory(c) {
     const s = C(c.id); s.th = 1; save(false);
     const T = $('#tab');
-    T.innerHTML = '<div class="prop"><span class="gl">' + glyph(c.id) + '</span><div><span class="kick">' + L('Propozicija ', 'Proposition ') + RN[c.i] + '</span><b>' + esc(c.name) + '</b></div></div>' +
-      '<div class="rule plate">' + c.rule.map(r => '<div class="f' + (/^\$[^$]*\$$/.test(r) ? '' : ' tx') + '">' + rich(r, ab) + '</div>').join('') + '</div>' +
-      '<div class="viz plate"><p class="vlab">' + L('Demonstracija', 'Demonstration') + '</p><div id="viz"></div></div>' +
-      '<div class="blk"><h3><em>i.</em>' + L('Kdaj', 'When') + '</h3><ul>' + c.when.map(x => '<li>' + rich(x) + '</li>').join('') + '</ul>' +
-      '<h3><em>ii.</em>' + L('Postopek', 'Method') + '</h3><ol>' + c.how.map(x => '<li><span>' + rich(x) + '</span></li>').join('') + '</ol>' +
-      '<h3><em>iii.</em>' + L('Primeri iz zvezka', 'Examples from the notes') + '</h3><div class="exs">' + c.ex.map((e, i) => '<div class="ex plate" data-i="' + i + '" data-k="0" role="button" tabindex="0"><div class="q m">' + fmt(e.q) + '</div><div class="st"></div><div class="more">' + L('Pokaži korak', 'Show a step') + '</div></div>').join('') + '</div>' +
-      '<h3><em>iv.</em>' + L('Pasti', 'Pitfalls') + '</h3><ul class="trap">' + c.traps.map(x => '<li>' + rich(x) + '</li>').join('') + '</ul></div>' +
-      '<div class="stick"><button class="btn w" id="govadba">' + L('Začni vadbo', 'Start practising') + I.next + '</button></div>';
-    $$('.ex', T).forEach(el => {
-      const step = () => {
-        const e = c.ex[+el.dataset.i]; let k = +el.dataset.k;
-        if (k >= e.s.length) { k = 0; $('.st', el).innerHTML = ''; }
-        else { $('.st', el).insertAdjacentHTML('beforeend', '<div>' + rich(e.s[k]) + '</div>'); k++; }
-        el.dataset.k = k; $('.more', el).textContent = k >= e.s.length ? L('Znova', 'Again') : L('Naslednji korak', 'Next step');
-      };
-      el.onclick = step; el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); step(); } };
-    });
+    T.innerHTML = '<div class="rule card">' + c.rule.map(r => '<div class="f' + (/^\$[^$]*\$$/.test(r) ? '' : ' tx') + '">' + rich(r, ab) + '</div>').join('') + '</div>' +
+      '<div class="blk"><h3>' + L('Kdaj ga uporabiš', 'When to use it') + '</h3><ul>' + c.when.map(x => '<li>' + rich(x) + '</li>').join('') + '</ul>' +
+      '<h3>' + L('Postopek', 'Method') + '</h3><ol>' + c.how.map(x => '<li><span>' + rich(x) + '</span></li>').join('') + '</ol>' +
+      '<h3>' + L('Primeri', 'Examples') + '</h3><div class="exs">' + c.ex.map((e, i) => '<div class="ex card" data-i="' + i + '"><div class="q m">' + fmt(e.q) + '</div><div class="st" hidden>' + e.s.map(x => '<div>' + rich(x) + '</div>').join('') + '</div><button class="lnk">' + L('Pokaži rešitev', 'Show solution') + '</button></div>').join('') + '</div>' +
+      '<h3>' + L('Pogoste napake', 'Common mistakes') + '</h3><ul class="trap">' + c.traps.map(x => '<li>' + rich(x) + '</li>').join('') + '</ul>' +
+      '<h3>' + L('Zakaj deluje', 'Why it works') + '</h3><div class="viz card"><div id="viz"></div></div></div>' +
+      '<button class="btn w big" id="govadba" style="margin-top:24px"><span>' + L('Vadi to pravilo', 'Practise this rule') + '</span>' + I.next + '</button><div style="height:40px"></div>';
+    $$('.ex', T).forEach(el => { const b = $('.lnk', el), st = $('.st', el); b.onclick = () => { st.hidden = !st.hidden; b.textContent = st.hidden ? L('Pokaži rešitev', 'Show solution') : L('Skrij rešitev', 'Hide solution'); }; });
     $('#govadba').onclick = () => go('v-' + c.id);
     VIZ[c.viz]($('#viz'), {});
-    drawGlyphs(T);
   }
 
   /* ---------- practice ---------- */
@@ -249,41 +198,123 @@
     let t = null;
     const due = PR.q.find(r => r.due <= PR.k);
     if (due) { PR.q = PR.q.filter(r => r !== due); for (let i = 0; i < 60; i++) { t = EV.make(PR.id, due.l); if (t.v === due.v) break; } t.retry = true; }
-    else { let l = s.l; if (s.l === 5 && s.st >= 3 && Math.random() < 0.3) l = 4; t = EV.make(PR.id, l); }
-    Object.assign(PR, { t, done: false, part: 0, hint: 0, pick: null });
+    else { let l = s.l; if (s.l === 5 && s.st >= 3 && Math.random() < 0.3) l = 4; const prev = PR.t ? (PR.t.q || PR.t.prompt) : ''; for (let i = 0; i < 8; i++) { t = EV.make(PR.id, l); if ((t.q || t.prompt) !== prev) break; } }
+    Object.assign(PR, { t, done: false, part: 0, hint: 0, pick: null, gs: undefined });
     drawPractice(noFocus);
   }
-  function headHTML(s) {
-    return '<div class="ph"><svg class="lvbig" viewBox="0 0 60 60" aria-hidden="true"><path id="lvp" d="' + lvPath(s.l, 26, 30) + '" style="fill:' + LCOL[s.l - 1] + '"/></svg><div class="lvinfo"><b id="lvn">' + lvName(s.l) + '</b><span>' + L('3 pravilne zapored: nova stranica', '3 in a row: one more side') + '</span><div class="qeds">' + [0, 1, 2].map(i => '<i class="' + (i < Math.min(3, s.st) ? 'on' : '') + '"></i>').join('') + '</div></div>' +
-      '<div class="lv" role="group" aria-label="' + L('Izberi stopnjo', 'Choose a level') + '">' + [1, 2, 3, 4, 5].map(l => '<button data-l="' + l + '" class="' + (l === s.l ? 'on' : '') + (l === s.mx + 1 && s.mx < 5 ? ' rec' : '') + '" aria-label="' + lvName(l) + ', ' + lvShape(l) + '">' + lvIcon(l, false) + '</button>').join('') + '</div></div>';
+  function needTxt(s) {
+    if (s.l >= 5) return L('Najvišja stopnja. Naloge se mešajo z drugimi pravili.', 'Top level. Tasks mix in other rules.');
+    const n = Math.max(1, 3 - Math.min(3, s.st || 0));
+    return L('Še ' + n + (n === 1 ? ' pravilen odgovor' : n === 2 ? ' pravilna odgovora' : ' pravilni odgovori') + ' zapored do stopnje ' + (s.l + 1) + '.', n + ' more correct ' + (n === 1 ? 'answer' : 'answers') + ' in a row to reach level ' + (s.l + 1) + '.');
   }
+  function lvlHTML(s) {
+    return '<div class="lvl"><div class="lt"><b id="lvn">' + lvTxt(s.l) + '</b><span id="lvneed">' + needTxt(s) + '</span></div>' +
+      '<div class="lvs" role="group" aria-label="' + L('Izberi stopnjo', 'Choose a level') + '">' + [1, 2, 3, 4, 5].map(l => '<button data-l="' + l + '" class="' + (l <= s.l ? 'f' : '') + (l === s.l ? ' on' : '') + '" aria-label="' + lvTxt(l) + '">' + l + '</button>').join('') + '</div></div>';
+  }
+  function setLvlUI(s) {
+    const n = $('#lvn'); if (n) n.textContent = lvTxt(s.l);
+    const nd = $('#lvneed'); if (nd) nd.textContent = needTxt(s);
+    $$('.lvs button').forEach(x => { const l = +x.dataset.l; x.classList.toggle('f', l <= s.l); x.classList.toggle('on', l === s.l); });
+  }
+  const HELP = { factor: L('Piši npr. (x-3)(x+3) ali 2x(x^2+1). Potenca: x^2 ali x². Pritisni Enter za preverjanje.', 'Type e.g. (x-3)(x+3) or 2x(x^2+1). Power: x^2 or x². Press Enter to check.'), fact: L('Piši npr. 2^3·3·5 (piko ali * za množenje).', 'Type e.g. 2^3·3·5 (dot or * for times).') };
   function drawPractice(noFocus) {
     const s = C(PR.id), t = PR.t, T = $('#tab');
-    const acc = s.n ? Math.round(s.ok / s.n * 100) + '%' : '';
-    T.innerHTML = headHTML(s) +
-      '<div class="task plate" id="task"><span class="tag' + (t.retry ? ' re' : '') + '">' + (t.retry ? L('ponovitev', 'retry') : L('naloga ', 'task ') + PR.k) + '</span><div class="p">' + rich(t.prompt) + '</div>' + (t.q ? '<div class="q m">' + fmt(t.q) + '</div>' : '') +
+    if (PR.gs === undefined) { const g = GD.build(t); PR.gs = g && g.length > 1 || (g && g[0] && g[0].kind === 'choice') ? g : null; PR.guided = !!PR.gs && wantSteps(s); PR.gi = 0; PR.grv = {}; PR.rev = 0; PR.gw = 0; }
+    T.innerHTML = lvlHTML(s) + (PR.gs ? modeHTML(PR.guided) : '') +
+      '<div class="task card" id="task"><div class="tk"><span>' + L('Naloga ', 'Task ') + PR.k + '</span>' + (t.retry ? '<span class="re">' + L('Ponovitev naloge, ki ti ni uspela', 'Repeat of a task you missed') + '</span>' : '') + '</div><div class="p">' + rich(t.prompt) + '</div>' + (t.q ? '<div class="q m">' + fmt(t.q) + '</div>' : '') +
+      (PR.guided ? '<ol class="gs" id="gs"></ol>' : '') +
       '<div class="ans" id="ans">' + ansHTML(t, 'p') + '</div><div id="pmsg"></div>' +
       '<div class="acts" id="acts">' + actsHTML(t) + '</div></div><div id="fb"></div>' +
-      '<p class="cnt" style="margin:14px 4px">' + (s.n ? L('Rešenih ', 'Solved ') + s.n + ' · ' + acc + L(' pravilnih', ' correct') : L('Odgovor vpiši s tipkovnico. Potence: ^ ali ² ³ v vrstici nad tipkovnico.', 'Type the answer. Powers: ^ or ² ³ from the bar above the keyboard.')) + '</p><div class="pad"></div>';
-    $$('.lv button', T).forEach(b => { b.onclick = () => { const nl = +b.dataset.l; if (nl === s.l) return; const old = s.l; s.l = nl; s.st = 0; s.wr = 0; save(); PR.q = []; morph($('#lvp'), old, nl); $('#lvn').textContent = lvName(nl); $$('.lv button').forEach(x => x.classList.toggle('on', +x.dataset.l === nl)); setTimeout(() => nextTask(true), 380); }; });
+      (HELP[t.type] ? '<p class="help">' + HELP[t.type] + '</p>' : '') + '<div class="pad"></div>';
+    $$('.lvs button', T).forEach(b => { b.onclick = () => { const nl = +b.dataset.l; if (nl === s.l) return; s.l = nl; s.st = 0; s.wr = 0; if (s.mx < nl) s.mx = nl; save(); PR.q = []; setLvlUI(s); nextTask(true); }; });
+    $$('.mode button', T).forEach(b => { b.onclick = () => { const on = b.dataset.m === '1'; if (on === PR.guided || PR.done) return; S.pref.steps = on; save(false); PR.guided = on; PR.gi = 0; PR.grv = {}; PR.rev = 0; drawPractice(); }; });
     bindAns(t, 'p', $('#ans'), () => check());
     const ha = $('#hint'); if (ha) ha.onclick = showHint;
     const nd = $('#nodo'); if (nd) nd.onclick = () => check({ none: true });
     const ch = $('#chk'); if (ch) ch.onclick = () => check();
-    if (!noFocus) focusFirst($('#ans'));
+    if (PR.guided) renderGuided(!noFocus);
+    else if (!noFocus) focusFirst($('#ans'));
   }
   function actsHTML(t) {
     if (t.type === 'yn' || t.type === 'prime') return '<button class="btn sec sm" id="hint">' + L('Namig', 'Hint') + '</button>';
-    return '<button class="btn sec" id="hint">' + L('Namig', 'Hint') + '</button>' + (t.type === 'factor' ? '<button class="btn sec" id="nodo">' + L('Ne da se', 'Cannot') + '</button>' : '') + (t.type === 'set' ? '<button class="btn sec" id="nodo">' + L('Ni rešitve', 'No solution') + '</button>' : '') + '<button class="btn" id="chk">' + L('Preveri', 'Check') + '</button>';
+    const alt = t.type === 'factor' ? L('Se ne da razstaviti', 'Cannot be factored') : t.type === 'set' ? L('Ni rešitve', 'No solution') : '';
+    return '<button class="btn w" id="chk">' + L('Preveri', 'Check') + '</button><div class="acts2"><button class="btn sec sm" id="hint">' + L('Namig', 'Hint') + '</button>' + (alt ? '<button class="btn sec sm" id="nodo">' + alt + '</button>' : '') + '</div>';
   }
   function showHint() {
     const t = PR.t; if (PR.done) return;
     const list = (t.hint || []).concat((t.steps || []).slice(0, 1));
     if (PR.hint >= list.length) { msg(L('Več namigov ni. Poskusi ali preveri.', 'No more hints. Try, or check.')); return; }
     PR.hint++;
-    $('#pmsg').innerHTML = '<div class="msg">' + list.slice(0, PR.hint).map(x => rich(x)).join('<br>') + '</div>';
+    $('#pmsg').innerHTML = '<div class="msg"><b>' + L('Namig', 'Hint') + (PR.hint > 1 ? ' ' + PR.hint : '') + ':</b> ' + list.slice(0, PR.hint).map(x => rich(x)).join('<br>') + '<div class="small muted" style="margin-top:4px">' + L('Z namigom se naloga ne šteje za napredovanje.', 'With a hint the task does not count towards levelling up.') + '</div></div>';
   }
   const msg = (m, el) => { (el || $('#pmsg')).innerHTML = '<div class="msg">' + rich(m) + '</div>'; };
+
+  /* ---------- step-by-step solving ---------- */
+  const wantSteps = s => (S.pref.steps === true ? true : S.pref.steps === false ? false : s.l <= 3);
+  function modeHTML(on) {
+    return '<div class="mode" role="group" aria-label="' + L('Način', 'Mode') + '"><button data-m="1" class="' + (on ? 'on' : '') + '">' + L('Po korakih', 'Step by step') + '</button><button data-m="0" class="' + (on ? '' : 'on') + '">' + L('Samo rezultat', 'Answer only') + '</button></div>';
+  }
+  function gAnswerHTML(st, t) {
+    const a = GD.answer(st);
+    if (st.kind === 'choice') return esc(a);
+    if (st.kind === 'pair' || st.kind === 'ints') return '<span class="m">' + fmt(st.labels[0] + ' = ' + st.a[0]) + '</span>, <span class="m">' + fmt(st.labels[1] + ' = ' + st.a[1]) + '</span>';
+    if (st.kind === 'expr') return '<span class="m">' + fmt(t.src + ' = ' + st.a) + '</span>';
+    if (st.kind === 'sqrt') return '<span class="m">' + fmt('√' + st.n + ' ≈ ' + dec(Math.sqrt(st.n), 1)) + '</span>';
+    if (st.kind === 'fact') return '<span class="m">' + fmt(st.n + ' = ' + a) + '</span>';
+    if (st.kind === 'num') return '<span class="m">' + fmt(a) + '</span>';
+    return esc(a);
+  }
+  function gInputHTML(st, t, i) {
+    const k = 'g' + i;
+    switch (st.kind) {
+      case 'choice': return '<div class="gopts">' + st.opts.map(o => '<button class="gopt" data-o="' + o.k + '">' + esc(o.t) + '</button>').join('') + '</div>';
+      case 'pair': return '<div class="flds">' + st.labels.map((l, j) => '<div class="fld"><label>' + l + ' =</label>' + inp('in-' + k + '-' + j, k, 'alg', '', l, j === 1) + '</div>').join('') + '</div>';
+      case 'ints': return '<div class="flds">' + st.labels.map((l, j) => '<div class="fld"><label>' + l + ' =</label>' + inp('in-' + k + '-' + j, k, 'num', '', l, j === 1) + '</div>').join('') + '</div>';
+      case 'expr': return '<div class="pre m">' + fmt(t.src) + ' =</div><div class="fld">' + inp('in-' + k + '-0', k, 'alg', '', L('Vmesni zapis', 'Next step'), 1) + '</div><div class="pv" id="pv-' + k + '"></div>';
+      case 'num': return '<div class="fld"><label>' + esc(st.label) + ' =</label>' + inp('in-' + k + '-0', k, 'num', '', st.label, 1) + '</div>';
+      case 'sqrt': return '<div class="fld"><label class="m" style="font-style:normal">' + fmt('√' + st.n) + ' ≈</label>' + inp('in-' + k + '-0', k, 'num', '', '√' + st.n, 1) + '</div>';
+      case 'fact': return '<div class="fld"><label class="m" style="font-style:normal">' + st.n + ' =</label>' + inp('in-' + k + '-0', k, 'fact', L('npr. 2^2·3', 'e.g. 2^2·3'), String(st.n), 1) + '</div><div class="pv" id="pv-' + k + '"></div>';
+    }
+    return '';
+  }
+  function renderGuided(focus) {
+    const t = PR.t, G = PR.gs, box = $('#gs'); if (!box) return;
+    const fin = G.findIndex(x => x.kind === 'final');
+    box.innerHTML = G.map((st, i) => {
+      if (st.kind === 'final') return '';
+      if (i < PR.gi) return '<li class="done' + (PR.grv[i] ? ' rv' : '') + '"><span class="n">' + (PR.grv[i] ? '!' : '✓') + '</span><div><div class="gq">' + rich(st.q) + '</div><div class="ga">' + gAnswerHTML(st, t) + '</div>' + (st.why ? '<div class="gw">' + rich(st.why) + '</div>' : '') + '</div></li>';
+      if (i > PR.gi) return '<li class="todo"><span class="n">' + (i + 1) + '</span><div><div class="gq">' + rich(st.q) + '</div></div></li>';
+      return '<li class="cur" id="gcur"><span class="n">' + (i + 1) + '</span><div><div class="gq">' + rich(st.q) + '</div>' + (st.form ? '<div class="gf">' + rich(st.form, ab) + '</div>' : '') + '<div class="gin" id="gin">' + gInputHTML(st, t, i) + '</div><div id="gmsg"></div>' +
+        '<div class="gact">' + (st.kind === 'choice' ? '' : '<button class="btn sm" id="gok">' + L('Preveri korak', 'Check step') + '</button>') + '<button class="btn sec sm" id="grev">' + L('Pokaži', 'Show me') + '</button></div></div></li>';
+    }).join('') + (fin >= 0 ? '<li class="' + (PR.gi >= fin ? 'cur fin' : 'todo') + '"><span class="n">' + (fin + 1) + '</span><div><div class="gq">' + rich(G[fin].q) + '</div>' + (G[fin].form && PR.gi >= fin ? '<div class="gf">' + rich(G[fin].form, ab) + '</div>' : '') + '<div id="finslot"></div></div></li>' : '');
+    const done = PR.gi >= fin;
+    const ans = $('#ans'), acts = $('#acts');
+    if (done) { $('#finslot').appendChild(ans); $('#finslot').appendChild($('#pmsg')); $('#finslot').appendChild(acts); ans.hidden = false; acts.hidden = false; if (focus) focusFirst(ans); return; }
+    ans.hidden = true; acts.hidden = true;
+    const st = G[PR.gi], cur = $('#gcur');
+    const submit = vals => {
+      const r = GD.checkStep(st, vals, t);
+      if (r.err) { $('#gmsg').innerHTML = '<div class="msg">' + rich(r.err) + '</div>'; return; }
+      if (r.ok) {
+        SND.tick && SND.tick();
+        if (r.finish) { PR.gi = fin; renderGuided(false); const inp0 = $('#ans input'); if (inp0) inp0.value = vals[0]; check(); return; }
+        PR.gi++; renderGuided(true); return;
+      }
+      PR.gw = (PR.gw || 0) + 1; PR.gwi = (PR.gwi || 0) + 1;
+      cur.classList.remove('shake'); void cur.offsetWidth; cur.classList.add('shake');
+      $('#gmsg').innerHTML = '<div class="msg bad">' + rich(r.msg || L('Ni prav.', 'Not right.')) + (PR.gwi >= 2 ? '<br>' + L('Zatakne se? Tapni Pokaži.', 'Stuck? Tap Show me.') : '') + '</div>';
+    };
+    PR.gwi = 0;
+    if (st.kind === 'choice') $$('.gopt', cur).forEach(b => { b.onclick = () => { if (b.dataset.o === st.a) { b.classList.add('yes'); setTimeout(() => submit([b.dataset.o]), 220); } else { b.classList.add('no'); b.disabled = true; submit([b.dataset.o]); } }; });
+    else {
+      const gk = 'g' + PR.gi, read = () => $$('#gin input').map(x => x.value.trim());
+      bindAns({ type: 'g' }, gk, $('#gin'), () => submit(read()));
+      $('#gok').onclick = () => submit(read());
+      if (focus) focusFirst($('#gin'));
+    }
+    $('#grev').onclick = () => { PR.grv[PR.gi] = 1; PR.rev = (PR.rev || 0) + 1; PR.gi++; renderGuided(true); };
+    if (focus && coarse()) setTimeout(() => cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80);
+  }
 
   /* ---------- inputs: system keyboard + symbol bar ---------- */
   const IA = 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
@@ -291,11 +322,11 @@
   function inp(id, k, kp, ph, label, last) { const im = kp[0] === 'b' ? (+kp.slice(1) > 10 ? IM.bx : IM.b) : IM[kp]; return '<input id="' + id + '" data-k="' + k + '" data-kp="' + kp + '" inputmode="' + im + '" enterkeyhint="' + (last ? 'go' : 'next') + '" ' + IA + ' placeholder="' + esc(ph) + '" aria-label="' + esc(label) + '">'; }
   function ansHTML(t, k) {
     switch (t.type) {
-      case 'factor': return '<div class="fld">' + inp('in-' + k, k, 'alg', L('razstavljen izraz', 'factored form'), L('Odgovor', 'Answer'), 1) + '</div><div class="pv m" id="pv-' + k + '"></div>';
+      case 'factor': return '<div class="fld">' + inp('in-' + k, k, 'alg', L('zapiši kot produkt', 'write it as a product'), L('Odgovor', 'Answer'), 1) + '</div><div class="pv" id="pv-' + k + '"></div>';
       case 'num': return '<div class="flds">' + t.fields.map((f, i) => '<div class="fld">' + (f.l ? '<label>' + esc(f.l) + ' =</label>' : '') + inp('in-' + k + '-' + i, k, 'num', L('število', 'number'), f.l || L('odgovor', 'answer'), i === t.fields.length - 1) + '</div>').join('') + '</div>';
       case 'set': return '<div class="fld"><label>x =</label>' + inp('in-' + k, k, 'set', L('npr. 3 ali 2, 8', 'e.g. 3 or 2, 8'), L('Števke', 'Digits'), 1) + '</div>';
       case 'base': return '<div class="fld">' + inp('in-' + k, k, 'b' + t.b, L('števke', 'digits'), L('Zapis', 'Digits'), 1) + '<label class="m" style="font-style:normal">' + fmt('_' + t.b) + '</label></div>';
-      case 'fact': return '<div class="fld"><label class="m" style="font-style:normal">' + t.n + ' =</label>' + inp('in-' + k, k, 'fact', L('npr. 2^2·3·7', 'e.g. 2^2·3·7'), L('Razcep', 'Factorization'), 1) + '</div><div class="pv m" id="pv-' + k + '"></div>';
+      case 'fact': return '<div class="fld"><label class="m" style="font-style:normal">' + t.n + ' =</label>' + inp('in-' + k, k, 'fact', L('npr. 2^2·3·7', 'e.g. 2^2·3·7'), L('Razcep', 'Factorization'), 1) + '</div><div class="pv" id="pv-' + k + '"></div>';
       case 'yn': return '<div class="yn"><button class="btn sec" data-yn="1" data-k="' + k + '">' + esc(t.yes || L('Da', 'Yes')) + '</button><button class="btn sec" data-yn="0" data-k="' + k + '">' + esc(t.no || L('Ne', 'No')) + '</button></div>';
       case 'prime': return '<div class="yn"><button class="btn sec" data-yn="1" data-k="' + k + '">' + L('Je praštevilo', 'Prime') + '</button><button class="btn sec" data-yn="0" data-k="' + k + '">' + L('Ni praštevilo', 'Not prime') + '</button></div><div id="pf-' + k + '"></div>';
       case 'grid': return '<div class="gridc">' + t.opts.map(d => '<button data-g="' + d + '" data-k="' + k + '" aria-pressed="false">' + d + '</button>').join('') + '</div>';
@@ -312,7 +343,7 @@
         const all = $$('input[data-k="' + k + '"]'); const i = all.indexOf(el);
         if (i >= 0 && i < all.length - 1 && !all[i + 1].value) all[i + 1].focus(); else submit();
       });
-      el.addEventListener('input', () => { const pv = document.getElementById('pv-' + k); if (pv && (el.dataset.kp === 'alg' || el.dataset.kp === 'fact')) { try { pv.innerHTML = el.value ? fmt(MX.norm(el.value)) : ''; } catch (e) { pv.textContent = ''; } } });
+      el.addEventListener('input', () => { const pv = document.getElementById('pv-' + k); if (pv && (el.dataset.kp === 'alg' || el.dataset.kp === 'fact')) { try { pv.innerHTML = el.value ? '<span class="pl">' + L('Prebrano kot', 'Read as') + '</span> <span class="m">' + fmt(MX.norm(el.value)) + '</span>' : ''; } catch (e) { pv.textContent = ''; } } });
     });
     $$('[data-yn]', root).forEach(b => {
       b.onclick = () => {
@@ -442,46 +473,40 @@
     return '';
   }
   const rightPlain = t => { const d = document.createElement('div'); d.innerHTML = rightHTML(t); return d.textContent; };
-  const SEAL = () => '<svg class="seal" viewBox="0 0 70 70" aria-hidden="true"><circle class="rip" cx="35" cy="35" r="22"/><circle class="rip r2" cx="35" cy="35" r="22"/><circle class="rip r3" cx="35" cy="35" r="22"/><circle class="disc" cx="35" cy="35" r="22"/><rect class="sq" x="29" y="22" width="12" height="12"/><text x="35" y="47" text-anchor="middle">Q.E.D.</text></svg>';
-  const XMARK = '<svg class="xmark" viewBox="0 0 70 70" aria-hidden="true"><rect x="13" y="13" width="44" height="44"/><line pathLength="1" x1="22" y1="22" x2="48" y2="48"/><line pathLength="1" x1="48" y1="22" x2="22" y2="48"/></svg>';
-  const PRAISE = () => [L('Pravilno', 'Correct'), L('Točno tako', 'Exactly'), L('Dokazano', 'Proven'), L('Čisto', 'Clean'), L('Tako je', 'That is it')];
+  const OKI = '<svg class="ico ok" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path pathLength="1" d="M12 20.5l5.5 5.5L29 14.5"/></svg>';
+  const BADI = '<svg class="ico bad" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path pathLength="1" d="M14 14l12 12M26 14L14 26"/></svg>';
   function check(extra) {
     if (PR.done) return nextTask();
     const t = PR.t, s = C(PR.id);
     const r = grade(t, 'p', $('#ans'), extra);
     if (r.err) { msg(r.err); return; }
-    if (r.part && !PR.part) { PR.part = 1; msg(r.msg); return; }
+    if (r.part && !PR.part) { PR.part = 1; msg('<b>' + L('Skoraj.', 'Almost.') + '</b> ' + r.msg + ' ' + L('Popravi in preveri znova.', 'Fix it and check again.')); return; }
     PR.done = true; hideAcc();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (PR.guided && PR.rev) PR.hint += PR.rev;
     const ok = !!r.ok;
     s.n++; if (ok) s.ok++; s.h = (s.h || []).concat(ok ? 1 : 0).slice(-30); stamp(ok);
-    let up = 0, down = 0; const old = s.l;
+    let up = 0, down = 0;
     if (ok) { s.wr = 0; if (!PR.hint) s.st++; if (s.st >= 3 && s.l < 5 && !t.retry) { s.l++; s.st = 0; up = 1; if (s.l > s.mx) s.mx = s.l; } if (s.l === 5 && s.mx < 5) s.mx = 5; }
     else { s.st = 0; s.wr++; if (s.wr >= 2 && s.l > 1) { s.l--; s.wr = 0; down = 1; } PR.q.push({ v: t.v, l: t.lvl, due: PR.k + 2 }); S.wrong.unshift({ ch: PR.id, l: t.lvl, q: (t.prompt ? toPlain(t.prompt) + ' ' : '') + (t.q ? plain(t.q) : ''), a: toPlain(rightPlain(t)), g: toPlain(r.given || ''), at: Date.now() }); S.wrong = S.wrong.slice(0, 40); }
     if (s.mx < s.l) s.mx = s.l;
     save();
     ok ? SND.ok() : SND.bad();
-    $$('.qeds i').forEach((x, i) => x.classList.toggle('on', i < Math.min(3, up ? 3 : s.st)));
-    if (up) setTimeout(() => {
-      SND.up(); const p = $('#lvp');
-      if (p) { morph(p, old, s.l); const bb = p.getBoundingClientRect(); burst(bb.left + bb.width / 2, bb.top + bb.height / 2); $('#lvn').textContent = lvName(s.l); $$('.lv button').forEach(x => x.classList.toggle('on', +x.dataset.l === s.l)); setTimeout(() => $$('.qeds i').forEach(x => x.classList.remove('on')), 900); }
-      toast('<svg viewBox="0 0 30 30"><path d="' + lvPath(s.l, 12, 15) + '" style="fill:' + LCOL[s.l - 1] + ';stroke:var(--bg);stroke-width:1.4"/></svg>' + lvName(s.l) + ': ' + lvShape(s.l));
-    }, 450);
-    if (down) { const p = $('#lvp'); if (p) morph(p, old, s.l); $('#lvn').textContent = lvName(s.l); $$('.lv button').forEach(x => x.classList.toggle('on', +x.dataset.l === s.l)); toast(L('Nazaj na ', 'Back to ') + lvName(s.l).toLowerCase() + L(': utrdi osnovo', ': firm up the basics')); }
+    setLvlUI(s);
+    if (up) { setTimeout(() => SND.up(), 300); toast(L('Napreduješ: stopnja ' + s.l + ' od 5', 'Level up: ' + s.l + ' of 5')); const b = $('.lvs button.on'); if (b) { const bb = b.getBoundingClientRect(); burst(bb.left + bb.width / 2, bb.top + bb.height / 2); } }
+    if (down) toast(L('Nazaj na stopnjo ' + s.l + ', da utrdiš osnovo', 'Back to level ' + s.l + ' to firm up the basics'));
     $$('#ans input, #ans button').forEach(e => { e.disabled = true; });
     $('#pmsg').innerHTML = '';
-    if (!ok) {
-      const task = $('#task'); task.classList.remove('shake'); void task.offsetWidth; task.classList.add('shake');
-      const fld = $('#ans .fld'); if (fld) fld.insertAdjacentHTML('afterend', '<svg class="strike" viewBox="0 0 100 58" preserveAspectRatio="none"><line pathLength="1" x1="2" y1="44" x2="98" y2="14"/></svg>');
-    }
-    const showSteps = !ok || (t.type === 'factor' && t.hideRule);
-    $('#fb').innerHTML = '<div class="fb plate ' + (ok ? 'ok' : r.part ? 'part' : 'bad') + '"><div class="hd">' + (ok ? SEAL() : XMARK) + '<h3>' + (ok ? PRAISE()[ri(0, 4)] : r.part ? L('Skoraj', 'Almost') : L('Ni pravilno', 'Not quite')) + '<small>' + (ok ? 'quod erat demonstrandum' : L('poglej postopek', 'see the method')) + '</small></h3></div>' +
-      (r.msg && !ok ? '<div class="right">' + rich(r.msg) + '</div>' : '') +
-      (!ok ? '<div class="right">' + L('Pravilno: ', 'Correct: ') + rightHTML(t) + '</div>' : '') +
-      (t.rule ? '<div class="right muted small">' + L('Pravilo: ', 'Rule: ') + esc(t.rule) + '</div>' : '') +
-      '<div class="steps" id="steps" ' + (showSteps ? '' : 'hidden') + '>' + (t.steps || []).map((x, i) => '<div style="animation-delay:' + (0.1 + i * 0.07) + 's">' + rich(x) + '</div>').join('') + '</div>' +
+    if (!ok) { const task = $('#task'); task.classList.remove('shake'); void task.offsetWidth; task.classList.add('shake'); const fld = $('#ans .fld'); if (fld) fld.classList.add('wrong'); }
+    else { const fld = $('#ans .fld'); if (fld) fld.classList.add('right'); }
+    const showSteps = !ok;
+    $('#fb').innerHTML = '<div class="fb card ' + (ok ? 'ok' : 'bad') + '"><div class="hd">' + (ok ? OKI : BADI) + '<b>' + (ok ? L('Pravilno', 'Correct') : L('Napačno', 'Wrong')) + '</b>' + (ok && !PR.hint && s.l < 5 && !up ? '<span class="small muted">' + needTxt(s) + '</span>' : '') + '</div>' +
+      (r.msg && !ok ? '<p class="why">' + rich(r.msg) + '</p>' : '') +
+      (!ok ? '<div class="right"><span class="lbl">' + L('Pravilen odgovor', 'Correct answer') + '</span>' + rightHTML(t) + '</div>' : '') +
+      '<div class="steps" id="steps" ' + (showSteps ? '' : 'hidden') + '>' + (t.rule ? '<div class="lbl">' + L('Postopek', 'Method') + ' · ' + esc(t.rule) + '</div>' : '<div class="lbl">' + L('Postopek', 'Method') + '</div>') + (t.steps || []).map((x, i) => '<div style="animation-delay:' + (0.05 + i * 0.05) + 's">' + rich(x) + '</div>').join('') + '</div>' +
       '<div id="e12out"></div>' +
-      '<div class="acts">' + (showSteps ? '' : '<button class="btn sec" id="shst">' + L('Postopek', 'Method') + '</button>') + (AION() ? '<button class="btn sec" id="why"><span style="color:var(--B);display:inline-flex;width:18px">' + I.e12 + '</span>' + (ok ? L('Razloži', 'Explain') : L('Zakaj?', 'Why?')) + '</button>' : '') + '<button class="btn" id="nxt">' + L('Naprej', 'Next') + I.next + '</button></div></div>';
+      '<div class="acts">' + (showSteps ? '' : '<button class="btn sec sm" id="shst">' + L('Pokaži postopek', 'Show method') + '</button>') + (AION() ? '<button class="btn sec sm" id="why">' + (ok ? L('Razloži', 'Explain') : L('Zakaj je narobe?', 'Why is it wrong?')) + '</button>' : '') + '</div>' +
+      '<button class="btn w" id="nxt">' + L('Naslednja naloga', 'Next task') + I.next + '</button></div>';
     $('#acts').innerHTML = '';
     const sh = $('#shst'); if (sh) sh.onclick = () => { $('#steps').hidden = false; sh.remove(); };
     const w = $('#why'); if (w) w.onclick = () => e12why(t, r, ok);
@@ -526,7 +551,7 @@
     const m = /^#[pv]-([a-z]{2})$/.exec(location.hash); const c = m ? BY(m[1]) : null;
     const t = PR && c && PR.id === c.id && /^#v-/.test(location.hash) ? PR.t : null;
     const chips = t ? [L('Kako začnem to nalogo?', 'How do I start this task?'), L('Razloži pravilo na tem primeru', 'Explain the rule on this example'), L('Kje se najpogosteje zmotimo?', 'Where do people usually slip?')] : [L('Kako prepoznam to pravilo?', 'How do I recognise this rule?'), L('Daj mi primer in ga razloži', 'Give me an example and explain it'), L('Kaj moram znati za test?', 'What do I need for the test?')];
-    sheet('<h2><span style="color:var(--B);display:inline-flex;width:22px;vertical-align:-2px">' + I.e12 + '</span> ' + (OSS ? L('Vprašaj tutorja', 'Ask the tutor') : L('Vprašaj E12', 'Ask E12')) + '</h2><p class="small muted" style="margin:-6px 0 8px">' + (c ? RN[c.i] + '. ' + esc(c.name) + (t ? L(' · trenutna naloga', ' · current task') : '') : L('Matematika', 'Maths')) + '</p><div class="qchips">' + chips.map(x => '<button class="chip" data-q="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div><div class="chat" id="chat">' + CHAT.map(bub).join('') + '</div><form class="cin" id="cform"><input id="cq" placeholder="' + L('Vprašaj o snovi ali nalogi', 'Ask about the topic or the task') + '" autocomplete="off" enterkeyhint="send"><button class="btn sm" type="submit">' + L('Pošlji', 'Send') + '</button></form>', d => {
+    sheet('<h2><span style="color:var(--B);display:inline-flex;width:22px;vertical-align:-2px">' + I.e12 + '</span> ' + (OSS ? L('Vprašaj tutorja', 'Ask the tutor') : L('Vprašaj E12', 'Ask E12')) + '</h2><p class="small muted" style="margin:-6px 0 8px">' + (c ? (c.i + 1) + '. ' + esc(c.name) + (t ? L(' · trenutna naloga', ' · current task') : '') : L('Matematika', 'Maths')) + '</p><div class="qchips">' + chips.map(x => '<button class="chip" data-q="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div><div class="chat" id="chat">' + CHAT.map(bub).join('') + '</div><form class="cin" id="cform"><input id="cq" placeholder="' + L('Vprašaj o snovi ali nalogi', 'Ask about the topic or the task') + '" autocomplete="off" enterkeyhint="send"><button class="btn sm" type="submit">' + L('Pošlji', 'Send') + '</button></form>', d => {
       const send = async q => {
         if (!q) return; CHAT.push({ role: 'user', content: q }); $('#chat', d).insertAdjacentHTML('beforeend', bub(CHAT[CHAT.length - 1]) + '<div class="bub e" id="wait"><span class="muted dots">' + L('Razmišljam', 'Thinking') + '</span></div>'); $('#cq', d).value = '';
         try { const r = await e12('ask', { text: q, history: CHAT.slice(-10, -1), snov: c ? EV.snov(c) : CH().map(EV.snov).join('\n\n').slice(0, 5000), naloga: t ? toPlain(t.prompt) + (t.q ? ' ' + plain(t.q) : '') + '\n' + L('Rešitev: ', 'Solution: ') + rightPlain(t) + '\n' + L('Postopek: ', 'Method: ') + (t.steps || []).map(toPlain).join(' | ') : '' }); CHAT.push({ role: 'assistant', content: r.text }); }
@@ -546,7 +571,7 @@
   function renderTest() {
     if (!TS || TS.lang !== getLang()) newTest();
     const tot = TS.set.reduce((a, q) => a + q.parts.reduce((b, p) => b + p.pts, 0), 0);
-    frame('<button class="ib" id="back" data-to="pot" aria-label="' + L('Nazaj', 'Back') + '">' + I.back + '</button><h1><em>Q.E.D.</em>' + L('Test · skupina ', 'Test · group ') + String.fromCharCode(65 + (S.tests.length % 4)) + '</h1><span class="chip timer" id="tmr">0:00</span>' + e12Btn(),
+    frame('<button class="ib" id="back" data-to="pot" aria-label="' + L('Nazaj', 'Back') + '">' + I.back + '</button><h1>' + L('Preizkusni test · skupina ', 'Practice test · group ') + String.fromCharCode(65 + (S.tests.length % 4)) + '</h1><span class="chip timer" id="tmr">0:00</span>' + e12Btn(),
       '<div class="col"><p class="muted" style="margin:16px 2px 0">' + (OSS ? L('Šest nalog kot na šolskem preverjanju, brez kalkulatorja. Skupaj ' + tot + ' točk. Vpiši odgovore, nato oddaj.', 'Six tasks like a school quiz, no calculator. ' + tot + ' points in total. Fill in the answers, then submit.') : L('Enaka zgradba kot preverjanje 7. 12. 2026, brez kalkulatorja. Skupaj ' + tot + ' točk. Vpiši odgovore, nato oddaj.', 'Same structure as the 7 Dec 2026 quiz, no calculator. ' + tot + ' points in total. Fill in the answers, then submit.')) + '</p>' +
       TS.set.map((q, qi) => '<div class="tq plate"><div class="h"><b>' + q.n + '.</b><span>' + esc(q.title) + '</span></div>' + q.parts.map((p, pi) => { const k = qi + '-' + pi; return '<div class="tp" id="tp-' + k + '"><div class="pp">' + (p.title ? '<b>' + p.title + ')</b>' : '') + '<span>' + (q.parts.length > 1 && p.type === 'factor' ? '' : rich(p.prompt)) + '</span><span class="small muted">' + p.pts + L(' t.', ' pts') + '</span></div>' + (p.q ? '<div class="q2 m">' + fmt(p.q) + '</div>' : '') + '<div class="ansT" id="ansT-' + k + '">' + ansHTML(p, k) + '</div><div id="tr-' + k + '"></div></div>'; }).join('') + '</div>').join('') +
       '<div id="tscore"></div><div class="acts" style="margin-top:18px"><button class="btn sec" id="tnew">' + L('Nova skupina', 'New group') + '</button><button class="btn" id="tsub">' + L('Oddaj test', 'Submit') + '</button></div><div class="pad"></div></div>');
@@ -584,7 +609,7 @@
     const pc = Math.round(R.pts / R.max * 100);
     const weak = [...new Set(R.res.filter(x => !x.ok).map(x => x.ch))];
     $('#tscore').innerHTML = '<div class="score"><b id="scn">' + (fresh && !reduced() ? 0 : R.pts) + '</b><span><span style="font-size:22px">/ ' + R.max + '</span><br>' + pc + L(' % točk', ' % of points') + ' · ' + Math.floor(R.sec / 60) + ' min ' + (R.sec % 60) + ' s</span></div>' +
-      (weak.length ? '<p class="small muted" style="margin:14px 2px 6px">' + L('Vadi, kjer si izgubil točke:', 'Practise where you lost points:') + '</p><div class="qchips">' + weak.map(id => '<button class="chip" data-w="' + id + '">' + RN[BY(id).i] + '. ' + esc(BY(id).name) + '</button>').join('') + '</div>' : '<p style="margin:14px 2px">' + L('Vse pravilno. Za utrditev vzemi novo skupino.', 'All correct. Take a new group to lock it in.') + '</p>') +
+      (weak.length ? '<p class="small muted" style="margin:14px 2px 6px">' + L('Vadi, kjer si izgubil točke:', 'Practise where you lost points:') + '</p><div class="qchips">' + weak.map(id => '<button class="chip" data-w="' + id + '">' + (BY(id).i + 1) + '. ' + esc(BY(id).name) + '</button>').join('') + '</div>' : '<p style="margin:14px 2px">' + L('Vse pravilno. Za utrditev vzemi novo skupino.', 'All correct. Take a new group to lock it in.') + '</p>') +
       (AION() ? '<div id="trev"></div><button class="btn sec w" id="tana" style="margin-top:10px"><span style="color:var(--B);display:inline-flex;width:18px">' + I.e12 + '</span>' + (OSS ? L('Analiza testa', 'Review the test') : L('Analiza testa z E12', 'Review the test with E12')) + '</button>' : '');
     if (fresh && !reduced()) { const el = $('#scn'), t0 = performance.now(); const st = now => { const k = Math.min(1, (now - t0) / 900); el.textContent = String(Math.round(R.pts * (1 - Math.pow(1 - k, 3)) * 2) / 2); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); $('#tscore').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     $$('[data-w]').forEach(b => { b.onclick = () => go('v-' + b.dataset.w); });
@@ -599,14 +624,14 @@
 
   /* ================= SETTINGS ================= */
   function settings(focusKey) {
-    const rows = CH().map(c => { const s = C(c.id); const acc = s.n ? Math.round(s.ok / s.n * 100) : 0; return '<div class="row"><span style="width:46%;font-size:14.5px">' + RN[c.i] + '. ' + esc(c.name) + '</span><span class="bar"><i style="width:' + acc + '%"></i></span><span class="small muted" style="width:72px;text-align:right">' + (s.n ? acc + '% · ' + s.n : '–') + '</span></div>'; }).join('');
+    const rows = CH().map(c => { const s = C(c.id); const acc = s.n ? Math.round(s.ok / s.n * 100) : 0; return '<div class="row"><span style="width:46%;font-size:14.5px">' + (c.i + 1) + '. ' + esc(c.name) + '</span><span class="bar"><i style="width:' + acc + '%"></i></span><span class="small muted" style="width:72px;text-align:right">' + (s.n ? acc + '% · ' + s.n : '–') + '</span></div>'; }).join('');
     const acct = U ? '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">' + who().replace('id="who"', '') + '<div style="flex:1"><b>' + esc(U.name || L('Račun XTRSlab ID', 'XTRSlab ID account')) + '</b><div class="small muted">' + esc(U.email) + '</div></div></div>' : '';
     sheet('<h2>' + (U ? L('Profil', 'Profile') : L('Nastavitve', 'Settings')) + '</h2>' + acct + '<p class="small muted" id="syncst">' + syncLabel() + '</p>' +
       '<div class="row"><span style="flex:1">' + L('Jezik', 'Language') + '</span><div class="lang" role="group"><button data-lang="sl" class="' + (getLang() === 'sl' ? 'on' : '') + '">Slovenščina</button><button data-lang="en" class="' + (getLang() === 'en' ? 'on' : '') + '">English</button></div></div>' +
       '<div class="row"><span style="flex:1">' + L('Zvok', 'Sound') + '</span><button class="sw ' + (S.pref.sound ? 'on' : '') + '" id="snd" aria-label="' + L('Zvok', 'Sound') + '"></button></div>' +
       (OSS && window.EVKLID_AI ? EVKLID_AI.settingsHTML() : '') +
       '<h3>' + L('Natančnost po propozicijah', 'Accuracy by proposition') + '</h3>' + rows +
-      '<h3>' + L('Zadnje napake', 'Recent mistakes') + '</h3>' + (S.wrong.length ? S.wrong.slice(0, 8).map(w => '<div class="row" style="display:block"><div class="small muted">' + esc(BY(w.ch) ? RN[BY(w.ch).i] + '. ' + BY(w.ch).name : '') + '</div><div style="font-size:14.5px">' + esc(w.q) + '</div><div class="small">' + L('Ti: ', 'You: ') + esc(w.g || '–') + ' · ' + L('Pravilno: ', 'Correct: ') + esc(w.a) + '</div></div>').join('') : '<p class="small muted">' + L('Še nobene.', 'None yet.') + '</p>') +
+      '<h3>' + L('Zadnje napake', 'Recent mistakes') + '</h3>' + (S.wrong.length ? S.wrong.slice(0, 8).map(w => '<div class="row" style="display:block"><div class="small muted">' + esc(BY(w.ch) ? (BY(w.ch).i + 1) + '. ' + BY(w.ch).name : '') + '</div><div style="font-size:14.5px">' + esc(w.q) + '</div><div class="small">' + L('Ti: ', 'You: ') + esc(w.g || '–') + ' · ' + L('Pravilno: ', 'Correct: ') + esc(w.a) + '</div></div>').join('') : '<p class="small muted">' + L('Še nobene.', 'None yet.') + '</p>') +
       '<div class="acts">' + (U ? '<a class="btn sec" href="' + XID.ACCOUNT + '" target="_blank" rel="noopener">' + L('Račun XTRSlab ID', 'XTRSlab ID account') + '</a>' : '') + '<button class="btn sec" id="vers2">' + L('Različice', 'Versions') + '</button></div>' +
       '<div class="acts"><button class="btn ghost" id="reset">' + L('Ponastavi napredek', 'Reset progress') + '</button>' + (U ? '<button class="btn ghost" id="out">' + L('Odjava', 'Sign out') + '</button>' : '') + '</div>', (d, close) => {
       $('#snd', d).onclick = e => { S.pref.sound = !S.pref.sound; e.currentTarget.classList.toggle('on', S.pref.sound); save(); };
@@ -728,5 +753,6 @@
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && syncT) pushRemote(); });
     } else { load(); route(); }
   }
+  if (/[?&]debug=1/.test(location.search)) window.EVKLID_DEBUG = { pr: () => PR, gd: GD };
   start();
 })();
