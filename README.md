@@ -16,6 +16,8 @@ Euclid covers nine "propositions" from first-year upper secondary maths:
 
 - **Theory first.** Every chapter opens with the rule, an interactive demonstration (the difference of squares literally rearranges into a rectangle), when to use it, the method, worked examples you can step through, and common traps.
 - **Step by step.** On levels 1 to 3 a task is solved the way you write it in a notebook: say which rule you use, write the bases (or the two numbers for Vieta), write the next line, then the result. Each step is checked on its own and you can ask to see it. Higher levels ask for the answer only, and you can switch at any time.
+- **Notebook for your working.** Under every task (and in the test) you write your working line by line. Every line with an equals sign is checked: arithmetic like `251 - 247 = 4`, rewrites like `x^3-27 = (x-3)(x^2+3x+9)`, bases like `3434_5 = 3*125+4*25+3*5+4`. A mistake is shown on the line where it happens.
+- **Test readiness.** A checklist of every task type in the practice test. An item turns green after 3 correct answers in a row without help at the required level.
 - **Practice loop.** Five levels per chapter, drawn as regular polygons: triangle, square, pentagon, hexagon, circle. Three correct answers without a hint move you up, two mistakes move you down, and tasks you got wrong come back a little later. Higher levels mix in the other rules.
 - **Real checking.** Answers are parsed into polynomials and compared with the original expression, so any correct, fully factored form is accepted, in any order. The checker tells you when a factor can still be factored or a common factor is missing.
 - **Practice test.** Six tasks with fresh numbers each time, a timer, partial points and a list of your weak chapters.
