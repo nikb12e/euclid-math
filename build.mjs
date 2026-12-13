@@ -9,7 +9,7 @@ const head = [
   '<meta name="theme-color" content="#ffffff">', '<link rel="icon" href="icon.svg" type="image/svg+xml">',
   R('head.html'),
 ].join('\n');
-const js = ['window.EVKLID_OSS = true;', 'const XID = { enabled: false };', R('core.js'), R('gen.js'), R('ai.js'), R('app.js')].join('\n');
+const js = ['window.EVKLID_OSS = true;', 'const XID = { enabled: false };', R('core.js'), R('gen.js'), R('guide.js'), R('ai.js'), R('app.js')].join('\n');
 const html = '<!DOCTYPE html>\n<html lang="en">\n<head>\n' + head + '\n<style>\n' + R('styles.css') + '</style>\n</head>\n<body>\n<div id="app"></div>\n<noscript><p style="padding:24px;font:16px system-ui">Euclid needs JavaScript.</p></noscript>\n<script>\n' + js + '\n</script>\n</body>\n</html>\n';
 writeFileSync(new URL('./dist/index.html', import.meta.url), html);
 copyFileSync(new URL('./icon.svg', import.meta.url), new URL('./dist/icon.svg', import.meta.url));
